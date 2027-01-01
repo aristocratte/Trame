@@ -1,6 +1,7 @@
 import { datesBetween, nextAfter, readCalendar } from "../src/page/proxmox/calendar.ts";
 import { Consoles } from "./consoles.ts";
 import { Hosts } from "./hosts.ts";
+import { Notices } from "./notices.ts";
 import { People } from "./people.ts";
 import { recorded } from "./recorded.ts";
 import { Refused, Walls } from "./walls.ts";
@@ -22,6 +23,7 @@ export class Scene {
   readonly #walls = new Walls();
   readonly people = new People((...task) => this.#begin(...task));
   readonly #hosts = new Hosts((...task) => this.#begin(...task));
+  readonly notices = new Notices();
   readonly consoles = new Consoles();
   readonly #storages = new Map<string, Options>([["local", { type: "dir", path: "/var/lib/vz", content: "backup,iso,vztmpl,snippets" }], ["local-lvm", { type: "lvmthin", vgname: "pve", thinpool: "data", content: "images,rootdir" }], ["nas", { type: "nfs", server: "192.168.1.20", export: "/volume1/pve", content: "backup", disable: "1" }]]);
   /** What was asked for each machine that has been made. */
@@ -70,6 +72,8 @@ export class Scene {
   answer(method: string, path: string, asked: URLSearchParams): unknown {
     const own = path.startsWith("/nodes/aris/") ? this.#hosts.answer(method, path.slice(12), asked) : undefined;
     if (own !== undefined) return own;
+    const notice = path.startsWith("/cluster/") ? this.notices.answer(method, path.slice(9), asked) : undefined;
+    if (notice !== undefined) return notice;
     const job = path.match(/^\/cluster\/backup(?:\/([^/]+))?$/);
     if (job) return this.#ofJobs(method, job[1], asked);
     const wall = path.match(/^(.+)\/firewall\/(.+)$/);

@@ -6,11 +6,8 @@ import { Sheet } from "../../design/overlays.tsx";
 import { loadOf } from "../../proxmox/cluster.ts";
 import { useMachine } from "../context.ts";
 import { valueOf } from "../file.ts";
+import { spelled } from "../../words/french.ts";
 import styles from "./snapshots.module.css";
-
-/** `Avant mise à jour` becomes `Avant-mise-a-jour`: people think in words, Proxmox takes neither spaces nor accents. */
-export const spelled = (text: string): string =>
-  text.replaceAll("œ", "oe").replaceAll("æ", "ae").normalize("NFD").replace(/\p{M}/gu, "").replace(/[\s\p{P}]/gu, character => (/[_-]/.test(character) ? character : "-")).replace(/[^a-z0-9_-]/gi, "");
 
 /** Why a name will not do. @param taken those of the other snapshots of the machine */
 export function snapshotNameFlaw(name: string, taken: string[]): string | undefined {

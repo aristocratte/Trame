@@ -10,6 +10,7 @@ import { ServerFirewallPage } from "./firewall/ServerFirewallPage.tsx";
 import { HostContext } from "./host.ts";
 import { chosenHost } from "./HostFrame.tsx";
 import { NetworkPage } from "./network/NetworkPage.tsx";
+import { NotificationsPage } from "./notifications/NotificationsPage.tsx";
 
 /** The page of one section of the server. When there are several hosts, the one it is about is chosen in its header. */
 export function HostPage({ session, known, cluster, section, open }: { session: Session; known: Known; cluster: Cluster; section: Section; open: (subject: Subject) => void }) {
@@ -26,6 +27,7 @@ function Part({ section }: { section: Section }) {
     case "firewall": return <ServerFirewallPage />;
     case "accounts": return <AccountsPage />;
     case "backups": return <BackupJobsPage />;
+    case "notifications": return <NotificationsPage />;
     default: return null;
   }
 }
