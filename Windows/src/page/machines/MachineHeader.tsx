@@ -8,13 +8,14 @@ import overlays from "../design/overlays.module.css";
 import { IconTile, ListRow, PageHeader, Rows } from "../design/parts.tsx";
 import { loadOf } from "../proxmox/cluster.ts";
 import { settings } from "../proxmox/configuration/settings.ts";
+import { useStore } from "../store.ts";
 import { counted } from "../words/french.ts";
 import { machineIcon, reference, standing } from "../words/machines.ts";
 import { CloneSheet } from "./commands/CloneSheet.tsx";
 import { DeleteSheet } from "./commands/DeleteSheet.tsx";
 import { MigrateSheet } from "./commands/MigrateSheet.tsx";
 import { MonitorSheet } from "./commands/MonitorSheet.tsx";
-import { type Command, commandWords, courseOf, mainCommands, type Obstacle, obstaclesTo, otherCommands, refusalOf, type Situation } from "./commands.ts";
+import { type Command, commandAsked, commandWords, courseOf, mainCommands, type Obstacle, obstaclesTo, otherCommands, refusalOf, type Situation } from "./commands.ts";
 import { type OnMachine, useMachine } from "./context.ts";
 import { configurationOf, valueOf } from "./file.ts";
 import { isShutdown, type Job, titleOf } from "./jobs.ts";
@@ -51,6 +52,12 @@ function Commands() {
     const timer = setTimeout(() => setHanging(shutdown), 12_000);
     return () => clearTimeout(timer);
   }, [shutdown]);
+  const wanted = useStore(commandAsked);
+  useEffect(() => {
+    if (!wanted) return;
+    setAsked(wanted);
+    commandAsked.set(undefined);
+  }, [wanted]);
   // It has lasted for longer than it should, or has had all the time it was given.
   const main: Command[] = shutdown !== undefined && shutdown === hanging ? ["stop"] : running?.failure && isShutdown(running.job) && loadOf(machine) ? ["shutdown", "stop"] : mainCommands(situation);
 

@@ -1,0 +1,419 @@
+.systems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  & > button {
+    flex: 1 1 116px;
+    max-width: 246px;
+  }
+}
+
+/* Shaped like a choice card, and lower: a row of them is only the first question of a form. */
+.system {
+  display: flex;
+  flex-direction: column;
+  height: 106px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--control);
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: background-color var(--hover), box-shadow var(--state);
+
+  &:hover {
+    background: var(--control-hover);
+  }
+
+  &[aria-checked="true"] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  & > span:first-child {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    & svg {
+      color: var(--secondary);
+    }
+
+    & small {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--secondary);
+    }
+  }
+
+  & > span:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    height: 32px;
+    padding: 0 9px;
+    font-weight: 500;
+
+    & b {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & svg {
+      flex: none;
+      color: var(--secondary);
+    }
+  }
+
+  &[aria-checked="true"] > span:last-child svg {
+    color: var(--accent);
+  }
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 128px;
+  gap: 12px;
+  align-items: start;
+  padding: 2px 0;
+
+  &.wide {
+    grid-template-columns: minmax(180px, 1fr) 128px minmax(128px, 200px) minmax(128px, 200px);
+  }
+
+  &.hosts {
+    grid-template-columns: minmax(180px, 1fr) 128px minmax(128px, 200px);
+  }
+
+  &.wide.hosts {
+    grid-template-columns: minmax(160px, 1fr) 116px repeat(3, minmax(120px, 190px));
+  }
+}
+
+.keys {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--control);
+
+  &:hover {
+    background: var(--control-hover);
+  }
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & svg {
+    flex: none;
+    color: var(--secondary);
+  }
+}
+
+.level {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  &.halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  & > * {
+    display: flex;
+    flex-direction: column;
+  }
+
+  & > [data-place] > section {
+    flex: 1;
+  }
+}
+
+/* The frame of the figures of a summary, for something to set. */
+.tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--well);
+
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px;
+    font-weight: 500;
+    color: var(--secondary);
+
+    & svg {
+      color: var(--color);
+    }
+  }
+
+  & > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px 14px 14px;
+    border-radius: 12px;
+    background: var(--block);
+  }
+
+  & footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 20px;
+    font-size: 12px;
+    color: var(--secondary);
+  }
+}
+
+.figure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* All there is of something, in strokes, and the edge of what is taken: it is pulled. */
+.strip {
+  position: relative;
+  height: 26px;
+
+  & > canvas {
+    position: absolute;
+    inset: 4px 0;
+    /* More than there is left. */
+    outline-color: var(--warning);
+  }
+
+  & > i {
+    position: absolute;
+    top: 0;
+    width: 4px;
+    height: 26px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--ink);
+    pointer-events: none;
+  }
+
+  & > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  appearance: none;
+  background: none;
+  border: 0;
+  outline-offset: 2px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  & > b {
+    font-weight: 500;
+  }
+
+  & > span {
+    color: var(--secondary);
+    white-space: pre;
+  }
+}
+
+.lack {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--warning);
+  }
+}
+
+.catalogue {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 420px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+
+  & h3 {
+    flex: none;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--secondary);
+  }
+}
+
+.versions {
+  flex: none;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+
+  & > b {
+    font-weight: 500;
+    line-height: 30px;
+  }
+
+  & > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  & button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--control);
+    box-shadow: inset 0 0 0 2px transparent;
+
+    &:hover,
+    &[data-first="true"] {
+      background: var(--control-hover);
+    }
+
+    &[aria-pressed="true"] {
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    & svg {
+      color: var(--secondary);
+    }
+  }
+}
+
+.line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 9px;
+
+  &:hover,
+  &[data-first="true"] {
+    background: var(--control);
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  & b {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  & span {
+    color: var(--secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > :last-child:not(b, span:nth-child(2)) {
+    flex: none;
+    margin-left: auto;
+    color: var(--secondary);
+    font-size: 12px;
+  }
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+
+  & > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  & b {
+    font-weight: 500;
+  }
+
+  & small {
+    font-size: 12px;
+    color: var(--secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  & > :last-child {
+    margin-left: auto;
+    white-space: nowrap;
+    color: var(--secondary);
+  }
+}
+
+.asides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

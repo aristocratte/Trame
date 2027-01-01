@@ -1,6 +1,6 @@
 import https from "node:https";
 import { isIP } from "node:net";
-import type { Duplex } from "node:stream";
+import { type Duplex, Readable } from "node:stream";
 import tls from "node:tls";
 import WebSocket from "ws";
 import type { Certificate, Method, Refusal } from "../../bridge.ts";
@@ -26,7 +26,9 @@ export class Refused extends Error {
 
 class Dropped extends Refused {}
 
-export type Request = { method: Method; path: string; headers?: Record<string, string>; body?: string };
+/** Something too large to be held: it is read as it is sent. @property tell how many bytes have gone */
+export type Load = { type: string; size: number; open: () => Readable; tell: (sent: number) => void; stop: AbortSignal };
+export type Request = { method: Method; path: string; headers?: Record<string, string>; body?: string; load?: Load };
 
 /** A way to one server. Its certificate is judged before any byte of a request leaves. */
 export class Line {
@@ -54,11 +56,12 @@ export class Line {
     }
   }
 
-  #attempt({ method, path, headers = {}, body }: Request): Promise<{ status: number; body: string }> {
+  #attempt({ method, path, headers = {}, body, load }: Request): Promise<{ status: number; body: string }> {
     return new Promise((resolve, reject) => {
       const { host, port } = this.#address;
-      const length = body === undefined ? {} : { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": String(Buffer.byteLength(body)) };
-      const request = https.request({ agent: this.#agent, host, port, method, path, headers: { ...headers, ...length }, timeout: patience }, answer => {
+      // Proxmox takes no file whose length it does not know. Once it has everything, it still has to put it down.
+      const length = load ? { "Content-Type": load.type, "Content-Length": String(load.size) } : body === undefined ? {} : { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": String(Buffer.byteLength(body)) };
+      const request = https.request({ agent: this.#agent, host, port, method, path, headers: { ...headers, ...length }, timeout: load ? 10 * patience : patience, ...(load ? { signal: load.stop } : {}) }, answer => {
         const pieces: Buffer[] = [];
         answer.on("data", (piece: Buffer) => pieces.push(piece));
         answer.on("end", () => resolve({ status: answer.statusCode ?? 0, body: Buffer.concat(pieces).toString("utf8") }));
@@ -66,7 +69,13 @@ export class Line {
       });
       request.on("timeout", () => request.destroy(new Refused({ kind: "unreachable", message: words.ETIMEDOUT })));
       request.on("error", error => reject(request.reusedSocket && (error as NodeJS.ErrnoException).code === "ECONNRESET" ? new Dropped({ kind: "unreachable", message: words.ECONNRESET }) : asRefusal(error)));
-      request.end(body);
+      if (!load) return void request.end(body);
+      let sent = 0;
+      const source = load.open();
+      source.on("data", (piece: Buffer) => load.tell((sent += piece.length)));
+      source.on("error", error => request.destroy(new Refused({ kind: "rejected", message: `Le fichier ne se lit plus\u00A0: ${error.message}` })));
+      request.on("close", () => source.destroy());
+      source.pipe(request);
     });
   }
 

@@ -5,4 +5,5 @@
   color: var(--color, var(--accent));
   caret-color: var(--track);
   outline-color: var(--accent);
+  column-rule-color: color-mix(in oklab, var(--muted) 45%, var(--track));
 }

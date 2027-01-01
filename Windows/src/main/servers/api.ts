@@ -1,5 +1,5 @@
 import type { Method, Parameters } from "../../bridge.ts";
-import { Line, Refused } from "./line.ts";
+import { Line, type Load, Refused } from "./line.ts";
 
 /** What opens a server, in the headers of a request. */
 export type Credential = Record<string, string>;
@@ -32,6 +32,11 @@ export class Api {
       headers: this.#credential,
       ...(hasBody ? { body: form } : {}),
     });
+    return open(status, body);
+  }
+
+  async send(path: string[], load: Load): Promise<unknown> {
+    const { status, body } = await this.#line.exchange({ method: "POST", path: `/api2/extjs${path.map(part => `/${encodeURIComponent(part)}`).join("")}`, headers: this.#credential, load });
     return open(status, body);
   }
 

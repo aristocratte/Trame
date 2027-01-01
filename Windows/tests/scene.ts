@@ -1,7 +1,7 @@
 import { Consoles } from "./consoles.ts";
 import { People } from "./people.ts";
 import { recorded } from "./recorded.ts";
-import { Walls } from "./walls.ts";
+import { Refused, Walls } from "./walls.ts";
 
 type Options = Record<string, string>;
 type Snapshot = { name: string; snaptime: number; description: string; parent?: string; vmstate?: 0 | 1 };
@@ -20,6 +20,9 @@ export class Scene {
   readonly #walls = new Walls();
   readonly #people = new People();
   readonly consoles = new Consoles();
+  readonly #storages = new Map<string, Options>([["local", { type: "dir", path: "/var/lib/vz", content: "backup,iso,vztmpl,snippets" }], ["local-lvm", { type: "lvmthin", vgname: "pve", thinpool: "data", content: "images,rootdir" }], ["nas", { type: "nfs", server: "192.168.1.20", export: "/volume1/pve", content: "backup", disable: "1" }]]);
+  /** What was asked for each machine that has been made. */
+  readonly made: Options[] = [];
   #files: File[];
   #rank = 0;
 
@@ -66,10 +69,22 @@ export class Scene {
     if (task) return this.#ofTask(method, this.#tasks.find(({ upid }) => upid === task[1]), task[2]);
     const content = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/content(?:\/(.+))?$/);
     if (content) return this.#ofStorage(method, content[1]!, content[2], asked);
+    const scan = path.match(/^\/nodes\/aris\/scan\/(\w+)$/)?.[1];
+    if (scan) return { nfs: [{ path: "/volume1/proxmox" }, { path: "/volume1/photos" }], lvmthin: [{ lv: "data" }], lvm: [{ vg: "pve" }], zfs: [] }[scan] ?? [];
+    const named = path.match(/^\/storage(?:\/(.+))?$/);
+    if (named) return this.#ofDefinitions(method, named[1], asked);
+    const made = path.match(/^\/nodes\/aris\/(lxc|qemu)$/);
+    if (made && method === "POST") return this.#make(made[1] as Guest["kind"], asked);
+    const own = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/(prunebackups|download-url|upload)$/);
+    if (own) return this.#onStorage(method, own[1]!, own[2]!, asked);
     switch (path) {
       case "/nodes": return [{ node: "aris" }];
       case "/pools": return [];
       case "/cluster/nextid": return "101";
+      case "/nodes/aris/aplinfo":
+        if (method === "POST") return this.#fetch(asked.get("storage") ?? "", `vztmpl/${asked.get("template")}`, "vztmpl");
+        return [["debian-12-standard_12.12-1_amd64.tar.zst", "Debian 12 Bookworm (standard)"], ["debian-13-standard_13.6-1_amd64.tar.zst", "Debian 13 Trixie (standard)"], ["ubuntu-24.04-standard_24.04-2_amd64.tar.zst", "Ubuntu 24.04 Noble (standard)"], ["ubuntu-26.04-standard_26.04-1_amd64.tar.zst", "Ubuntu 26.04 (standard)"], ["alpine-3.24-default_20260612_amd64.tar.xz", "LXC default image for alpine 3.24"], ["fedora-43-default_20251110_amd64.tar.xz", "LXC default image for fedora 43"], ["archlinux-base_20260420-1_amd64.tar.zst", "ArchLinux base image"], ["rockylinux-10-default_20251001_amd64.tar.xz", "LXC default image for rockylinux 10"], ["opensuse-16.0-default_20251101_amd64.tar.xz", "LXC default image for opensuse 16.0"], ["debian-13-turnkey-wordpress_19.1-1_amd64.tar.gz", "TurnKey WordPress"], ["debian-13-turnkey-nextcloud_19.0-1_amd64.tar.gz", "TurnKey Nextcloud"], ["debian-13-turnkey-wireguard_19.0-1_amd64.tar.gz", "TurnKey WireGuard"], ["debian-13-turnkey-gitea_19.0-1_amd64.tar.gz", "TurnKey Gitea"]].map(([template, headline]) => ({ template, headline, description: "" }));
+      case "/nodes/aris/query-url-metadata": return asked.get("url")?.includes("page") ? { filename: "page.html", size: 1200 } : { filename: asked.get("url")?.split("/").at(-1), size: 662_700_032 };
       case "/cluster/resources": return this.#resources;
       case "/cluster/tasks": return this.#tasks.toSorted((a, b) => b.starttime - a.starttime);
       case "/cluster/backup-info/not-backed-up": return [100, 108, 109, 110].map(vmid => ({ vmid }));
@@ -86,6 +101,48 @@ export class Scene {
       case "/nodes/aris/vzdump": return this.#begin("vzdump", asked.get("vmid") ?? "", ["INFO: starting new backup job", "INFO:  34% (11.0 GiB of 32.0 GiB) in 21s, read: 512.0 MiB/s, write: 180.1 MiB/s"]);
       default: return path.startsWith("/cluster/mapping/") ? [] : undefined;
     }
+  }
+
+  #ofDefinitions(method: string, name: string | undefined, asked: URLSearchParams): unknown {
+    if (method === "GET") return [...this.#storages].map(([storage, options]) => ({ storage, ...options, digest: "0" }));
+    if (method === "DELETE") return this.#resources.splice(this.#resources.findIndex(({ storage }) => storage === name), 1) && (this.#storages.delete(name ?? ""), null);
+    const id = name ?? asked.get("storage") ?? "", options = { ...this.#storages.get(id), ...Object.fromEntries([...asked].filter(([option]) => !["storage", "delete", "digest", "password"].includes(option))) };
+    for (const option of asked.get("delete")?.split(",") ?? []) delete options[option];
+    this.#storages.set(id, options);
+    if (!name) this.#resources.push({ id: `storage/aris/${id}`, type: "storage", node: "aris", storage: id, status: "available", content: options.content, plugintype: options.type, disk: 3.1e12, maxdisk: 7.9e12, shared: 1 });
+    return null;
+  }
+
+  #make(kind: Guest["kind"], asked: URLSearchParams): string {
+    const id = asked.get("vmid")!, { vmid: _, start, ostemplate, password, "ssh-public-keys": keys, ...options } = Object.fromEntries(asked), name = options.hostname ?? options.name ?? id, family = kind === "lxc" ? "vz" : "qm";
+    if (this.#guests.has(id)) throw new Refused(`unable to create ${kind === "lxc" ? "CT" : "VM"} ${id} - CT ${id} already exists on node 'aris'`);
+    this.made.push(Object.fromEntries(asked));
+    const state: Record<string, unknown> = { type: kind, id: `${kind}/${id}`, vmid: Number(id), node: "aris", name, status: "stopped", lock: "create", maxmem: Number(options.memory ?? 512) * 1024 ** 2, maxcpu: Number(options.cores ?? 1), maxdisk: 8 * GiB, mem: 0, cpu: 0, disk: 0, uptime: 0 };
+    this.#resources.push(state);
+    this.#guests.set(id, { kind, config: options as Options, next: { ...options } as Options, snapshots: [] });
+    setTimeout(() => {
+      delete state.lock;
+      if (start !== "1") return;
+      this.#begin(`${family}start`, id);
+      setTimeout(() => Object.assign(state, { status: "running", uptime: 2, mem: 4e7 }), 700).unref();
+    }, 1_600).unref();
+    return this.#begin(`${family}create`, id, [`extracting archive '/var/lib/vz/template/cache/${ostemplate?.split("/").at(-1)}'`, "Total bytes read: 552048640 (527MiB, 312MiB/s)", "Detected container architecture: amd64", "Creating SSH host key 'ssh_host_ed25519_key' - this may take some time ..."], 1.6);
+  }
+
+  #fetch(storage: string, place: string, content: string): string {
+    const name = place.split("/").at(-1) ?? "";
+    setTimeout(() => this.#files.push({ volid: `${storage}:${place}`, content, format: content === "iso" ? "iso" : "tzst", size: 6.6e8, ctime: now() }), 1_500).unref();
+    return this.#begin("download", name, [`downloading ${name}`, "     0K ........ ........ ........ ........ 24% 88.1M 5s", " 32768K ........ ........ ........ ........ 48% 91.0M 3s"], 1.5);
+  }
+
+  #onStorage(method: string, storage: string, part: string, asked: URLSearchParams): unknown {
+    if (part === "download-url") return this.#fetch(storage, `iso/${asked.get("filename")}`, "iso");
+    if (part === "upload") return this.#begin("imgcopy", "");
+    const keep = Number(asked.get("prune-backups")?.match(/keep-last=(\d+)/)?.[1] ?? 99), backups = this.#files.filter(({ content, volid }) => content === "backup" && volid.startsWith(`${storage}:`)).sort((a, b) => b.ctime - a.ctime), seen = new Map<number, number>();
+    const marked = backups.map(({ volid, vmid = 0, ctime, protected: isProtected }) => { const rank = seen.get(vmid) ?? 0; if (!isProtected) seen.set(vmid, rank + 1); return { volid, vmid, ctime, mark: isProtected ? "protected" : rank < keep ? "keep" : "remove" }; });
+    if (method === "GET") return marked;
+    this.#files = this.#files.filter(({ volid }) => !marked.some(entry => entry.mark === "remove" && entry.volid === volid));
+    return this.#begin("prunebackups", storage);
   }
 
   #begin(type: string, id: string, log = ["TASK OK"], lasts = 1): string {

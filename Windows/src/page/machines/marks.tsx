@@ -20,7 +20,8 @@ export function ChangeMark({ standing }: { standing: Standing }) {
 /** That of one setting, or of an option as a whole: a disk, a card. */
 export function MarkOf({ of }: { of: string | AnyOption }) {
   const machine = useContext(MachineContext);
-  if (!machine) return null;
+  // Nothing of a machine that is still to be made is on the server: all of it would be new.
+  if (!machine || machine.file.isPlan) return null;
   return <ChangeMark standing={typeof of === "string" ? standingOf(machine.state, of) : standingOf(machine.state, of.setting.option, of.setting as Setting<unknown>)} />;
 }
 

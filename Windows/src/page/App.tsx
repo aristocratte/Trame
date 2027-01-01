@@ -1,10 +1,15 @@
-import { Clock, Plus, Server as Rack } from "lucide-react";
+import { Clock, Server as Rack } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Server } from "../bridge.ts";
+import { Sheet } from "./design/overlays.tsx";
+import type { Cluster } from "./proxmox/cluster.ts";
 import { Empty, Explanation, IconTile, PageHeader } from "./design/parts.tsx";
 import { ConsoleWindow, placeIn } from "./machines/console/ConsoleWindow.tsx";
 import { MachinePage } from "./machines/MachinePage.tsx";
+import { MakingPage } from "./newMachine/MakingPage.tsx";
+import { NewMachinePage } from "./newMachine/NewMachinePage.tsx";
 import { OverviewPage } from "./overview/OverviewPage.tsx";
+import { Palette, PaletteKey } from "./palette/Palette.tsx";
 import { ConnectionPage } from "./servers/connection/ConnectionPage.tsx";
 import { RootSheet } from "./servers/RootSheet.tsx";
 import { explain } from "./servers/refusal.ts";
@@ -14,6 +19,9 @@ import type { Subject } from "./shell/place.ts";
 import { Sidebar } from "./shell/Sidebar.tsx";
 import { sectionWords } from "./shell/sections.ts";
 import styles from "./shell/window.module.css";
+import { adding } from "./storages/adding.ts";
+import { StoragePage } from "./storages/StoragePage.tsx";
+import { StorageSheet } from "./storages/StorageSheet.tsx";
 import { remembered, useStore } from "./store.ts";
 import { TasksPage } from "./tasks/TasksPage.tsx";
 
@@ -52,37 +60,48 @@ export function App() {
 
 /** What there is on the left, the page about one of them on the right. */
 function Window({ server, servers, switchTo, connect }: { server: Server; servers: Server[]; switchTo: (server: Server) => void; connect: () => void }) {
-  const session = useMemo(() => sessionOf(server), [server]), known = useStore(session.known), [subject, open] = useState<Subject>({ is: "server" });
+  const session = useMemo(() => sessionOf(server), [server]), known = useStore(session.known), subject = useStore(session.place), open = session.place.set;
   useEffect(() => session.follow(), [session]);
   return (
     <div className={styles.window}>
       <Sidebar session={session} servers={servers} subject={subject} open={open} switchTo={switchTo} connect={connect} />
       <div className={styles.strip} />
       <RootSheet link={session.link} server={server.name} />
+      <PaletteKey />
+      {known.cluster && <NewStorage cluster={known.cluster} />}
+      {known.cluster && <Palette session={session} known={known} cluster={known.cluster} subject={subject} open={open} />}
       <main className={styles.pane}>{known.cluster ? <PageAbout session={session} known={{ ...known, cluster: known.cluster }} subject={subject} open={open} /> : <Waiting server={server} known={known} />}</main>
     </div>
   );
 }
 
 function PageAbout({ session, known, subject, open }: { session: Session; known: Known & { cluster: NonNullable<Known["cluster"]> }; subject: Subject; open: (subject: Subject) => void }) {
-  const { cluster } = known;
+  const { cluster } = known, { makings } = useStore(session.workshop.state);
   switch (subject.is) {
     case "machine": {
+      const making = makings.find(({ number }) => number === subject.id);
+      if (making) return <MakingPage session={session} making={making} />;
       const machine = cluster.machines.find(({ id }) => id === subject.id);
       if (!machine) break;
       return <MachinePage session={session} cluster={cluster} machine={machine} subject={subject} open={open} />;
     }
     case "storage": {
       const storage = cluster.storages.find(({ id }) => id === subject.id);
-      if (storage) return <Later icon={Rack} title={storage.name} facts={[`sur ${storage.node}`]} />;
+      if (storage) return <StoragePage key={storage.id} session={session} known={known} cluster={cluster} storage={storage} open={open} />;
       break;
     }
     case "host": return <Later icon={sectionWords[subject.section].icon} title={sectionWords[subject.section].title} facts={[session.server.name]} />;
     case "tasks": return <TasksPage link={session.link} tasks={known.tasks} cluster={cluster} opened={subject.task} open={open} />;
-    case "newMachine": return <Later icon={Plus} title="Nouvelle machine" facts={[session.server.name]} />;
+    case "newMachine": return <NewMachinePage session={session} known={known} cluster={cluster} subject={subject} open={open} />;
   }
   // Something that has just been deleted leaves the server in its place.
   return <OverviewPage session={session} known={known} cluster={cluster} open={open} />;
+}
+
+function NewStorage({ cluster }: { cluster: Cluster }) {
+  const asked = useStore(adding), close = () => adding.set(undefined);
+  if (!asked) return null;
+  return "failure" in asked ? <Sheet icon={Rack} title="Impossible de lire les stockages" close={close}><Explanation>{asked.failure}</Explanation></Sheet> : <StorageSheet session={asked.session} cluster={cluster} sleeping={asked.sleeping} close={close} />;
 }
 
 /** A page this version does not have yet. */

@@ -97,6 +97,9 @@ export interface Bridge {
   openLink(address: string): Promise<void>;
   /** @param path one segment each: `["nodes", "aris", "status"]` */
   call(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  /** A file of this computer, in a form. @param upload a name of its own, to stop it by @param name what it will be called there @param tell how much has gone, from 0 to 1 */
+  upload(server: string, upload: string, path: string[], fields: Parameters, file: File, name: string, tell: (share: number) => void): Promise<Answer>;
+  stopUpload(upload: string): void;
   openConsole(server: string, target: ConsoleTarget, ears: ConsoleEars): Promise<ConsoleAnswer>;
   /** In a window of its own, or brings it to the front. */
   showConsoleWindow(place: Place): Promise<void>;

@@ -42,6 +42,15 @@ export class Link {
     throw new Unread(answer.refusal);
   }
 
+  async upload(path: string[], fields: Parameters, file: File, name: string, tell: (share: number) => void, stop: AbortSignal): Promise<unknown> {
+    const id = crypto.randomUUID(), halt = () => window.trame.stopUpload(id);
+    stop.addEventListener("abort", halt, { once: true });
+    const answer = await window.trame.upload(this.server, id, path, fields, file, name, tell);
+    stop.removeEventListener("abort", halt);
+    if (answer.ok) return answer.data;
+    throw new Unread(answer.refusal);
+  }
+
   async openConsole(target: ConsoleTarget, ears: ConsoleEars): Promise<ConsoleAnswer> {
     const answer = await window.trame.openConsole(this.server, target, ears);
     return !answer.ok && answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message)) ? this.openConsole(target, ears) : answer;

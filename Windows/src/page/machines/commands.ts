@@ -2,6 +2,7 @@ import { Activity, Archive, ArrowLeftRight, Camera, CopyPlus, Layers, type Lucid
 import { loadOf, type Machine } from "../proxmox/cluster.ts";
 import type { Configuration } from "../proxmox/configuration/configuration.ts";
 import { settings } from "../proxmox/configuration/settings.ts";
+import { Store } from "../store.ts";
 import { isShutdown, type Job, type PowerAction } from "./jobs.ts";
 
 /** What can be asked of a machine as a whole. */
@@ -43,6 +44,9 @@ export function courseOf(command: Command, { name }: Machine): Course {
     default: return { form: command };
   }
 }
+
+/** Asked for from elsewhere than the page of the machine: its header carries it out. */
+export const commandAsked = new Store<Command | undefined>(undefined);
 
 /** A machine as its commands see it. @property job what it was asked from here and has not finished */
 export type Situation = { machine: Machine; job: Job | undefined; hasOtherNode: boolean };

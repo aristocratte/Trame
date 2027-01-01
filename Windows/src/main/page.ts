@@ -2,6 +2,7 @@ import { BrowserWindow, ipcMain, shell, type WebContents } from "electron";
 import * as v from "valibot";
 import type { Answer, Place, Refusal } from "../bridge.ts";
 import { type Console, openConsole } from "./servers/console.ts";
+import { uploadOf } from "./servers/upload.ts";
 import type { Door } from "./servers/door.ts";
 import type { Library } from "./servers/library.ts";
 import { Refused } from "./servers/line.ts";
@@ -46,6 +47,19 @@ export function answerPages(library: Library, door: Door, windows: ConsoleWindow
   // A note comes from the server: it may lead to a page, not start something on this computer.
   handle("openLink", v.tuple([v.pipe(v.string(), v.url(), v.regex(/^(https?|mailto):/i))]), ([address]) => shell.openExternal(address));
   handle("call", Call, async ([server, method, path, parameters]): Promise<Answer> => (library.api(server) ? told(() => library.root(server).letIn(as => as.call(method, path, parameters))) : { ok: false, refusal: { kind: "signIn" } }));
+
+  const uploads = new Map<string, AbortController>();
+  handle("upload", v.tuple([v.string(), v.string(), Path, v.record(v.string(), v.string()), v.pipe(v.string(), v.nonEmpty()), v.pipe(v.string(), v.regex(/^[\w.-]+$/))]), async ([server, id, path, fields, file, name], page): Promise<Answer> => {
+    const api = library.api(server), stop = new AbortController();
+    if (!api) return { ok: false, refusal: { kind: "signIn" } };
+    uploads.set(id, stop);
+    try {
+      return await told(async () => api.send(path, await uploadOf(file, name, fields, share => page.isDestroyed() || page.send("uploadProgress", id, share), stop.signal)));
+    } finally {
+      uploads.delete(id);
+    }
+  });
+  ipcMain.on("stopUpload", (event, id) => isOurs(event.sender, event.senderFrame) && uploads.get(id)?.abort());
 
   const consoles = new Map<string, Console>(), own = (page: WebContents, id: string) => `${page.id} ${id}`;
   handle("openConsole", v.tuple([v.string(), v.string(), Target]), async ([server, id, target], page) => {

@@ -115,7 +115,7 @@ export const exampleFor = (version: IPVersion, neighbour: string | undefined): s
   version === 6 ? "2001:db8::5/64" : neighbour && networkOf(neighbour) ? neighbour.replace(/\.\d+\//, ".5/") : "192.168.1.5/24";
 
 /** Where a card gets its address from, and the address itself when it is fixed. @param neighbour that of the bridge, whose network the address most likely belongs to */
-function AddressRow({ option, version, slot, kind, neighbour }: { option: Option<string>; version: IPVersion; slot: string; kind: Machine["kind"]; neighbour?: string | undefined }) {
+export function AddressRow({ option, version, slot, kind, neighbour }: { option: Option<string>; version: IPVersion; slot: string; kind: Machine["kind"]; neighbour?: string | undefined }) {
   const { file, state } = useMachine(), settings = addressSettings(version, slot, kind), now = pairIn(configurationOf(state)), kept = pairIn(keptOf(state));
   /** A fixed address on its way: written once it makes sense, and not before. */
   const [draft, setDraft] = useState<{ address: string; gateway: string; round: number }>(), typing = draft?.round === state.discards ? draft : undefined, shown = typing ?? now, mode: Mode = typing ? "fixed" : modeOf(now.address);
@@ -149,7 +149,7 @@ function AddressRow({ option, version, slot, kind, neighbour }: { option: Option
 
 /** An address and its way out of the network. */
 export const FixedAddress = ({ version, address, gateway, set, example }: { version: IPVersion; address: string; gateway: string; set: (news: { address?: string; gateway?: string }) => void; example: string }) => (
-  <div className={styles.fixed}>
+  <div className={styles.fixed} data-unfinished={!address || !!addressFlaw(version, address)}>
     <CheckedField label="Adresse et masque" value={address} set={text => set({ address: text.trim() })} placeholder={example} flaw={addressFlaw(version, address)} autoFocus={!address} />
     <CheckedField label="Passerelle" value={gateway} set={text => set({ gateway: text.trim() })} placeholder="Passerelle" flaw={hostFlaw(version, gateway)} />
     {version === 4 && isDistant(address, gateway) && <small>La passerelle est hors du réseau de cette adresse</small>}

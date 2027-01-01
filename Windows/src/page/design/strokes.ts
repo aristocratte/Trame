@@ -1,5 +1,5 @@
-/** A stroke is bare, or has the colour of the gauge, or that of what is about to come. */
-export type Part = "lit" | "added" | "bare";
+/** A stroke is bare, or has the colour of the gauge, or that of what is about to come, or is taken by somebody else. */
+export type Part = "lit" | "added" | "taken" | "bare";
 /** What a gauge shows: a share from 0 to 1, work nobody knows the end of, or something to say of each stroke. */
 export type Reading = number | "working" | ((stroke: number, count: number) => Part);
 
@@ -73,9 +73,9 @@ export class Strokes {
     const { width: room, height } = this.#canvas, context = this.#canvas.getContext("2d");
     if (!context || !room || !height) return;
     const scale = window.devicePixelRatio, whole = (size: number) => Math.max(1, Math.round(size * scale)), step = whole(pitch), width = whole(thickness);
-    const count = Math.max(1, Math.floor((room + step - width) / step)), part = this.#partOf(count), { color, caretColor, outlineColor } = getComputedStyle(this.#canvas);
+    const count = Math.max(1, Math.floor((room + step - width) / step)), part = this.#partOf(count), { color, caretColor, outlineColor, columnRuleColor } = getComputedStyle(this.#canvas);
     context.clearRect(0, 0, room, height);
-    for (const [name, ink] of Object.entries({ lit: color, added: outlineColor, bare: caretColor })) {
+    for (const [name, ink] of Object.entries({ lit: color, added: outlineColor, taken: columnRuleColor, bare: caretColor })) {
       context.beginPath();
       for (let index = 0; index < count; index += 1) if (part(index) === name) context.roundRect(index * step, 0, width, height, scale);
       context.fillStyle = ink;

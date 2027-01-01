@@ -3,10 +3,13 @@ import { Consoles } from "../consoles/consoles.ts";
 import { MachineFile } from "../machines/file.ts";
 import { busyMachine, type Job, launch, leavesOn } from "../machines/jobs.ts";
 import { addressesOf, endOf, interrupt, readingCluster, readingHost, recentTasks, unplannedMachines } from "../proxmox/calls.ts";
+import { Workshop } from "../newMachine/workshop.ts";
 import { type Cluster, loadOf, type Machine, recalling, type Storage, storagesWithin } from "../proxmox/cluster.ts";
 import type { HostDetails } from "../proxmox/host.ts";
 import { type HostOffer, readingOffer } from "../proxmox/offer.ts";
 import type { Task } from "../proxmox/tasks.ts";
+import type { Subject } from "../shell/place.ts";
+import { Uploads } from "../storages/uploads.ts";
 import { Store } from "../store.ts";
 import { attempt, Link, Unread } from "./link.ts";
 import { explain } from "./refusal.ts";
@@ -36,6 +39,11 @@ export class Session {
   readonly link: Link;
   readonly known = new Store<Known>({ cluster: undefined, tasks: [], failure: undefined, hosts: {}, offers: {}, addresses: {}, unplanned: undefined, jobs: {}, endedJobs: {} });
   readonly consoles = new Consoles(this);
+  /** What is not there yet: machines, and files on their way. */
+  readonly workshop = new Workshop(this);
+  readonly uploads = new Uploads(this);
+  /** What the page is about. It stays so while another server is on show. */
+  readonly place = new Store<Subject>({ is: "server" });
   /** What is being changed in each machine. It does not go away with the page. */
   readonly #files = new Map<number, MachineFile>();
   /** A machine that has just been turned on or off is only listed so a few seconds later. */

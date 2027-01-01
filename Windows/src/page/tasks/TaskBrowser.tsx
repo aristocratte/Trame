@@ -80,7 +80,7 @@ function Lines({ tasks, selection, cluster, select }: { tasks: Task[]; selection
   const box = useRef<HTMLDivElement>(null), groups = groupsOf(tasks);
   // Somebody may have come for one that is folded with others.
   const [unfolded, setUnfolded] = useState<string[]>(() => groups.flatMap(({ stretches }) => stretches).filter(([, ...earlier]) => earlier.some(({ id }) => id === selection)).map(stretch => stretch.at(-1)!.id));
-  useEffect(() => box.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" }), [selection]);
+  useEffect(() => void box.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" }), [selection]);
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;

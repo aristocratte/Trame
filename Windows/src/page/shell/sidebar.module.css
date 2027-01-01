@@ -161,6 +161,28 @@
   }
 }
 
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  & > button:last-child:not(:first-child) {
+    width: 24px;
+    height: 24px;
+    margin-right: 3px;
+    border-radius: 7px;
+    color: var(--muted);
+
+    & svg {
+      width: 14px;
+    }
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
 .folded {
   display: grid;
   grid-template-rows: 0fr;
@@ -175,7 +197,7 @@
     gap: 1px;
   }
 
-  [aria-expanded="true"] + & {
+  [data-open="true"] + & {
     grid-template-rows: 1fr;
     visibility: visible;
   }

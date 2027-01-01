@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Explanation } from "../design/parts.tsx";
 import { type Cluster, loadOf, type Machine } from "../proxmox/cluster.ts";
 import type { Session } from "../servers/session.ts";
@@ -18,6 +18,7 @@ import { titleOf } from "./jobs.ts";
 import { MachineHeader } from "./MachineHeader.tsx";
 import { RefusalNotice, Spotlight } from "./marks.tsx";
 import { OptionsPage } from "./options/OptionsPage.tsx";
+import { useSpotlight } from "./spotlight.ts";
 import { SnapshotsPage } from "./snapshots/SnapshotsPage.tsx";
 import { MachineSummary } from "./summary/MachineSummary.tsx";
 import type { MachineTab } from "./tabs.ts";
@@ -39,17 +40,6 @@ export function MachinePage({ session, cluster, machine, subject, open }: Props)
       </Spotlight>
     </MachineContext>
   );
-}
-
-/** The setting somebody has just asked for, until the eye has found it. */
-function useSpotlight(subject: Extract<Subject, { is: "machine" }>): string | undefined {
-  const [found, setFound] = useState(subject.setting);
-  useEffect(() => {
-    setFound(subject.setting);
-    const timer = setTimeout(() => setFound(undefined), 1_800);
-    return () => clearTimeout(timer);
-  }, [subject]);
-  return found;
 }
 
 function Part({ tab, task }: { tab: MachineTab; task: string | undefined }) {

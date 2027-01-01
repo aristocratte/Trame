@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge, ConsoleEars, Place, Refusal } from "./bridge.ts";
 
 const ears = new Map<string, ConsoleEars>();
@@ -10,6 +10,9 @@ ipcRenderer.on("consoleEnd", (_, id: string, refusal: Refusal | undefined) => {
   ears.get(id)?.end(refusal);
   ears.delete(id);
 });
+
+const uploads = new Map<string, (share: number) => void>();
+ipcRenderer.on("uploadProgress", (_, upload: string, share: number) => uploads.get(upload)?.(share));
 
 const bridge: Bridge = {
   system: process.platform,
@@ -23,6 +26,15 @@ const bridge: Bridge = {
   leaveRoot: server => ipcRenderer.invoke("leaveRoot", server),
   openLink: address => ipcRenderer.invoke("openLink", address),
   call: (server, method, path, parameters) => ipcRenderer.invoke("call", server, method, path, parameters),
+  upload: async (server, upload, path, fields, file, name, tell) => {
+    uploads.set(upload, tell);
+    try {
+      return await ipcRenderer.invoke("upload", server, upload, path, fields, webUtils.getPathForFile(file), name);
+    } finally {
+      uploads.delete(upload);
+    }
+  },
+  stopUpload: upload => ipcRenderer.send("stopUpload", upload),
   openConsole: async (server, target, own) => {
     const id = crypto.randomUUID();
     ears.set(id, own);
