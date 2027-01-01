@@ -1,4 +1,4 @@
-import type { Method, Parameters } from "../../bridge.ts";
+import type { Carried, Method, Parameters } from "../../bridge.ts";
 import { Line, type Load, Refused } from "./line.ts";
 
 /** What opens a server, in the headers of a request. */
@@ -23,13 +23,13 @@ export class Api {
   }
 
   /** What Proxmox put under `data`. Throws `Refused`. */
-  async call(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+  async call(method: Method, path: string[], parameters?: Carried): Promise<unknown> {
     return (await this.ask(method, path, parameters)).data;
   }
 
   /** With what it put beside. */
-  async ask(method: Method, path: string[], parameters: Parameters = {}): Promise<Opened> {
-    const form = new URLSearchParams(parameters).toString(), hasBody = method === "POST" || method === "PUT";
+  async ask(method: Method, path: string[], parameters: Carried = {}): Promise<Opened> {
+    const form = new URLSearchParams(Object.entries(parameters).flatMap(([name, value]) => [value].flat().map(one => [name, one]))).toString(), hasBody = method === "POST" || method === "PUT";
     const { status, body } = await this.#line.exchange({
       method,
       // With `json`, version 8 leaves its messages in the HTTP reason phrase.

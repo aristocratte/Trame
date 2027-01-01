@@ -1,3 +1,4 @@
+import { datesBetween, nextAfter, readCalendar } from "../src/page/proxmox/calendar.ts";
 import { Consoles } from "./consoles.ts";
 import { Hosts } from "./hosts.ts";
 import { People } from "./people.ts";
@@ -26,6 +27,10 @@ export class Scene {
   /** What was asked for each machine that has been made. */
   readonly made: Options[] = [];
   #files: File[];
+  #jobs: Record<string, unknown>[] = [
+    { id: "backup-5e1f0c2a-77b1", type: "vzdump", enabled: 1, schedule: "02:30", all: 1, exclude: "108", storage: "local", mode: "snapshot", compress: "zstd", "prune-backups": { "keep-daily": "7", "keep-weekly": "4" }, "notes-template": "{{guestname}}", "repeat-missed": 1 },
+    { id: "backup-9c20d1f4-10aa", type: "vzdump", enabled: 0, schedule: "sat 04:00", vmid: "110", storage: "local", mode: "stop", compress: "zstd", "exclude-path": ["/var/cache/*"], comment: "Complète" },
+  ];
   #pools = [{ poolid: "labo", comment: "Essais", vms: ["109"], storage: ["local"] }];
   #rank = 0;
 
@@ -65,6 +70,8 @@ export class Scene {
   answer(method: string, path: string, asked: URLSearchParams): unknown {
     const own = path.startsWith("/nodes/aris/") ? this.#hosts.answer(method, path.slice(12), asked) : undefined;
     if (own !== undefined) return own;
+    const job = path.match(/^\/cluster\/backup(?:\/([^/]+))?$/);
+    if (job) return this.#ofJobs(method, job[1], asked);
     const wall = path.match(/^(.+)\/firewall\/(.+)$/);
     if (wall) return this.#walls.answer(method, wall[1]!, wall[2]!, asked);
     if (path.startsWith("/access/")) return this.people.answer(method, path.slice(8), asked);
@@ -86,6 +93,11 @@ export class Scene {
       case "/nodes": return [{ node: "aris" }];
       case "/pools": return this.#ofPools(method, asked);
       case "/cluster/status": return [{ type: "node", name: "aris", ip: "192.168.1.125", online: 1, local: 1 }];
+      case "/cluster/jobs/schedule-analyze": {
+        const event = readCalendar(asked.get("schedule") ?? "");
+        if (!event) throw new Refused("invalid schedule");
+        return datesBetween(event, now(), now() + 800 * day, Number(asked.get("iterations") ?? 10)).map(timestamp => ({ timestamp, utc: "" }));
+      }
       case "/cluster/nextid": return "101";
       case "/nodes/aris/aplinfo":
         if (method === "POST") return this.#fetch(asked.get("storage") ?? "", `vztmpl/${asked.get("template")}`, "vztmpl");
@@ -106,6 +118,16 @@ export class Scene {
       case "/nodes/aris/vzdump": return this.#begin("vzdump", asked.get("vmid") ?? "", ["INFO: starting new backup job", "INFO:  34% (11.0 GiB of 32.0 GiB) in 21s, read: 512.0 MiB/s, write: 180.1 MiB/s"]);
       default: return path.startsWith("/cluster/mapping/") ? [] : undefined;
     }
+  }
+
+  #ofJobs(method: string, id: string | undefined, asked: URLSearchParams): unknown {
+    const given = Object.fromEntries([...new Set(asked.keys())].map(name => [name, name === "exclude-path" ? asked.getAll(name) : asked.get(name)!])), old = this.#jobs.find(job => job.id === id);
+    if (method === "GET") return this.#jobs.map(job => { const event = readCalendar(String(job.schedule)), next = event && nextAfter(event, now()); return { ...job, ...(Number(job.enabled) && next ? { "next-run": next } : {}) }; });
+    if (method === "POST") return this.#jobs.push({ type: "vzdump", ...given }) && null;
+    if (method === "DELETE") return (this.#jobs = this.#jobs.filter(job => job !== old)), null;
+    for (const name of asked.get("delete")?.split(",") ?? []) delete old![name];
+    const { delete: _, ...rest } = given;
+    return Object.assign(old!, rest) && null;
   }
 
   #ofPools(method: string, asked: URLSearchParams): unknown {

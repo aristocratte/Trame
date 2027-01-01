@@ -1,0 +1,55 @@
+.rhythm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  & > p {
+    font-size: 12px;
+    color: var(--secondary);
+  }
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+}
+
+.week,
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+
+  & button {
+    height: 32px;
+    border-radius: 9px;
+    background: var(--control);
+    text-align: center;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+    transition: background-color var(--hover), color var(--hover);
+
+    &:hover {
+      background: var(--control-hover);
+    }
+
+    &[aria-pressed="true"] {
+      color: var(--on-accent);
+      background: var(--accent);
+    }
+  }
+}
+
+.month {
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+

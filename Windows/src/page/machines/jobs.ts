@@ -3,6 +3,7 @@ import { amount } from "../design/format.ts";
 import { pathOf, taskIn, tasksOf, interrupt } from "../proxmox/calls.ts";
 import type { Machine } from "../proxmox/cluster.ts";
 import type { DiskFormat } from "../proxmox/configuration/disks.ts";
+import { writePlainNotes } from "../proxmox/notesTemplate.ts";
 import { type Link, Unread } from "../servers/link.ts";
 import { withDe } from "../words/french.ts";
 
@@ -116,7 +117,7 @@ export function requestOf(job: Job, machine: Machine): Request {
     case "backUp": {
       const { storage, mode, compression, notes, isProtected } = job.options;
       // Unless told otherwise, Proxmox also deletes the older backups that the rules of the storage no longer want.
-      return post([...own, "vzdump"], { vmid: String(machine.id), storage, mode, compress: compression, remove: "0", ...filled({ "notes-template": templateFor(notes), protected: isProtected }) });
+      return post([...own, "vzdump"], { vmid: String(machine.id), storage, mode, compress: compression, remove: "0", ...filled({ "notes-template": writePlainNotes(notes), protected: isProtected }) });
     }
     case "restoreBackup": {
       const { beside, changes, volumes = {} } = job;
@@ -154,12 +155,6 @@ export function requestOf(job: Job, machine: Machine): Request {
     case "delete": return { method: "DELETE", path, parameters: { purge: job.forgets ? "1" : "0", "destroy-unreferenced-disks": job.destroysUnlistedDisks ? "1" : "0" } };
   }
 }
-
-/** Proxmox takes notes as a template: a single line, where `\n` starts another and `{{vmid}}` is replaced. */
-export const templateFor = (notes: string): string =>
-  notes.replaceAll("\\", "\\\\").split(/\r?\n/).join("\\n")
-    // Nothing escapes braces: an invisible character between the first two keeps them from being read.
-    .replace(/\{\{(?=[^\s{}]+\}\})/g, "{\u2060{");
 
 /** Returns the task that does it, once it has started. */
 export async function launch(link: Link, job: Job, machine: Machine): Promise<string> {

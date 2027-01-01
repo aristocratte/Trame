@@ -3,6 +3,8 @@
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
 export type Parameters = Record<string, string>;
+/** What a request carries. Proxmox takes some options several times, once for each value. */
+export type Carried = Record<string, string | string[]>;
 
 export type Certificate = {
   /** `AB:CD:EF:…`, 32 pairs: what Proxmox shows in its own interface. */
@@ -100,9 +102,9 @@ export interface Bridge {
   /** Shows a page in the browser of this computer. Nothing else than the web, and letters. */
   openLink(address: string): Promise<void>;
   /** @param path one segment each: `["nodes", "aris", "status"]` */
-  call(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  call(server: string, method: Method, path: string[], parameters?: Carried): Promise<Answer>;
   /** The same as root, for what Proxmox never takes from a token: `rootOnly` comes back until he has signed in. */
-  callAsRoot(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  callAsRoot(server: string, method: Method, path: string[], parameters?: Carried): Promise<Answer>;
   /** Comes in by a new connection, whatever those that are open still let through. @returns nothing when nobody answers */
   knock(server: string): Promise<Ends | undefined>;
   /** A file of this computer, in a form. @param upload a name of its own, to stop it by @param name what it will be called there @param tell how much has gone, from 0 to 1 */

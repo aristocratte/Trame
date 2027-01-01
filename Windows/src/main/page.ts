@@ -12,7 +12,7 @@ const Form = v.object({ address: v.string(), user: v.string(), realm: v.string()
 /** A name in the address of a request: never a way up. */
 const Segment = v.pipe(v.string(), v.nonEmpty(), v.check(part => part !== "." && part !== ".."));
 const Path = v.pipe(v.array(Segment), v.nonEmpty());
-const Call = v.tuple([v.string(), v.picklist(["GET", "POST", "PUT", "DELETE"]), Path, v.optional(v.record(v.string(), v.string()))]);
+const Call = v.tuple([v.string(), v.picklist(["GET", "POST", "PUT", "DELETE"]), Path, v.optional(v.record(v.string(), v.union([v.string(), v.array(v.string())])))]);
 const Target = v.variant("is", [v.object({ is: v.picklist(["terminal", "screen"]), path: Path }), v.object({ is: v.literal("shell"), node: Segment, program: v.picklist(["login", "upgrade"]) })]);
 const Place = v.object({ server: v.string(), machine: v.number() });
 

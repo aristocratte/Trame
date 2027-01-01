@@ -1,4 +1,4 @@
-import type { Answer, ConsoleAnswer, ConsoleEars, ConsoleTarget, Ends, Method, Parameters, Refusal } from "../../bridge.ts";
+import type { Answer, Carried, ConsoleAnswer, ConsoleEars, ConsoleTarget, Ends, Method, Parameters, Refusal } from "../../bridge.ts";
 import { Store } from "../store.ts";
 
 /** Why something could not be read, or done. */
@@ -39,16 +39,16 @@ export class Link {
   /** See `Bridge.knock`. */
   knock = (): Promise<Ends | undefined> => window.trame.knock(this.server);
 
-  async send(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+  async send(method: Method, path: string[], parameters?: Carried): Promise<unknown> {
     return (await this.#call(method, path, parameters)).data;
   }
 
   /** For what Proxmox never takes from a token. */
-  async sendAsRoot(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+  async sendAsRoot(method: Method, path: string[], parameters?: Carried): Promise<unknown> {
     return (await this.#call(method, path, parameters, "callAsRoot")).data;
   }
 
-  async #call(method: Method, path: string[], parameters?: Parameters, way: "call" | "callAsRoot" = "call"): Promise<Extract<Answer, { ok: true }>> {
+  async #call(method: Method, path: string[], parameters?: Carried, way: "call" | "callAsRoot" = "call"): Promise<Extract<Answer, { ok: true }>> {
     const answer = await window.trame[way](this.server, method, path, parameters);
     if (answer.ok) return answer;
     if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.#call(method, path, parameters, way);
