@@ -121,7 +121,7 @@ export class Library {
 }
 
 function describe({ id, name, address, token }: Saved): Server {
-  return { id, name, address: displayName(address), user: token.id.split("!")[0] ?? "" };
+  return { id, name, address: displayName(address), user: token.id.split("!")[0] ?? "", token: token.id };
 }
 
 /** `aris`, or `aris 2` when there is one already. */

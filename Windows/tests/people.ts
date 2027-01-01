@@ -7,8 +7,19 @@ const rest = "Datastore.Allocate Datastore.AllocateSpace Datastore.AllocateTempl
 /** Proxmox answers nothing to what it has done. */
 const done = (_: unknown): null => null;
 
+type Realm = Record<string, unknown> & { realm: string; type: string };
+type Factor = { id: string; type: string; description: string; created: number; enable?: number };
+
 /** Who can enter a small server, and what they can do there. */
 export class People {
+  readonly #begin: (type: string, id: string, log?: string[]) => string;
+  realms: Realm[] = [{ realm: "pve", type: "pve", comment: "Proxmox VE authentication server" }, { realm: "maison", type: "ldap", comment: "Annuaire", server1: "annuaire.example.org", base_dn: "ou=people,dc=example,dc=org", user_attr: "uid", mode: "ldaps", "sync-defaults-options": "scope=both,enable-new=1" }, { realm: "pam", type: "pam", comment: "Linux PAM" }];
+  #factors: { userid: string; entries: Factor[]; "totp-locked"?: number }[] = [{ userid: "camille@pve", "totp-locked": 1, entries: [{ id: "totp:1", type: "totp", description: "Téléphone", created: 1_780_000_000 }, { id: "recovery", type: "recovery", description: "", created: 1_780_000_000 }] }];
+
+  constructor(begin: (type: string, id: string, log?: string[]) => string) {
+    this.#begin = begin;
+  }
+
   #users: User[] = [
     { userid: "root@pam", enable: 1, expire: 0, email: "moi@example.org", tokens: [{ tokenid: "trame", privsep: 0, expire: 0, comment: "Trame" }, { tokenid: "sauvegarde", privsep: 1, expire: 0 }] },
     { userid: "camille@pve", enable: 1, expire: 0, firstname: "Camille", lastname: "Martin", groups: "famille", tokens: [] },
@@ -34,7 +45,29 @@ export class People {
         if (!asked.has("delete")) this.#grants.push({ path, type, ugid, roleid, propagate: Number(asked.get("propagate") ?? 1) });
         return null;
       }
+      case "tfa": {
+        const own = this.#factors.find(({ userid }) => userid === name), id = part.split("/").slice(2).join("/");
+        if (method === "GET") return this.#factors;
+        if (method === "POST") {
+          const entry: Factor = { id: asked.get("type") === "recovery" ? "recovery" : `totp:${Date.now()}`, type: asked.get("type") ?? "", description: asked.get("description") ?? "", created: Math.floor(Date.now() / 1000) };
+          if (own) own.entries.push(entry); else this.#factors.push({ userid: name, entries: [entry] });
+          return { id: entry.id, ...(entry.type === "recovery" ? { recovery: Array.from({ length: 10 }, (_, index) => `${index}a2b-c3d4-e5f6-7890`) } : {}) };
+        }
+        if (method === "PUT") return Object.assign(own!.entries.find(entry => entry.id === id)!, { enable: Number(asked.get("enable")) }) && null;
+        return done((own!.entries = own!.entries.filter(entry => entry.id !== id)));
+      }
+      case "domains": {
+        const realm = this.realms.find(({ realm }) => realm === name);
+        if (method === "GET") { const { realm: _, ...facts } = realm!; return facts; }
+        if (part.endsWith("/sync")) return this.#begin("auth-realm-sync", name, ["starting sync for realm maison", "got data from server, updating users and groups", "adding user 'nina@maison'", "updating user 'hugo@maison'", ...(asked.get("remove-vanished")?.includes("entry") ? ["remove user 'parti@maison'"] : []), "TASK OK"]);
+        if (method === "DELETE") return done((this.realms = this.realms.filter(other => other !== realm)));
+        if (!realm) return this.realms.push(given as Realm) && null;
+        if (asked.has("default")) for (const other of this.realms) delete other.default;
+        for (const option of asked.get("delete")?.split(",") ?? []) delete realm[option];
+        return Object.assign(realm, given) && null;
+      }
       case "users": {
+        if (part.endsWith("/unlock-tfa")) return done(delete this.#factors.find(({ userid }) => userid === name)!["totp-locked"]);
         if (token) {
           const old = user?.tokens.find(({ tokenid }) => tokenid === token);
           if (method === "DELETE") return done((user!.tokens = user!.tokens.filter(own => own !== old)));

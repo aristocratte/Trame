@@ -30,7 +30,8 @@ export type Refusal =
 /** @property beside what Proxmox sometimes puts next to the data, by name: what is written and not in use yet, a total */
 export type Answer = { ok: true; data: unknown; beside?: Record<string, unknown> } | { ok: false; refusal: Refusal };
 
-export type Server = { id: string; name: string; address: string; user: string };
+/** @property token what this computer enters with, by its name: `root@pam!trame-pc-de-aris-7c1e` */
+export type Server = { id: string; name: string; address: string; user: string; token: string };
 
 /** Where an account is kept: `pam`, `pve`, or a directory. */
 export type Realm = { id: string; name: string };
@@ -100,6 +101,8 @@ export interface Bridge {
   openLink(address: string): Promise<void>;
   /** @param path one segment each: `["nodes", "aris", "status"]` */
   call(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  /** The same as root, for what Proxmox never takes from a token: `rootOnly` comes back until he has signed in. */
+  callAsRoot(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
   /** Comes in by a new connection, whatever those that are open still let through. @returns nothing when nobody answers */
   knock(server: string): Promise<Ends | undefined>;
   /** A file of this computer, in a form. @param upload a name of its own, to stop it by @param name what it will be called there @param tell how much has gone, from 0 to 1 */

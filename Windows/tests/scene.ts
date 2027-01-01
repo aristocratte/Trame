@@ -19,13 +19,14 @@ export class Scene {
   readonly #guests = new Map<string, Guest>();
   readonly #tasks: Entry[] = [];
   readonly #walls = new Walls();
-  readonly #people = new People();
+  readonly people = new People((...task) => this.#begin(...task));
   readonly #hosts = new Hosts((...task) => this.#begin(...task));
   readonly consoles = new Consoles();
   readonly #storages = new Map<string, Options>([["local", { type: "dir", path: "/var/lib/vz", content: "backup,iso,vztmpl,snippets" }], ["local-lvm", { type: "lvmthin", vgname: "pve", thinpool: "data", content: "images,rootdir" }], ["nas", { type: "nfs", server: "192.168.1.20", export: "/volume1/pve", content: "backup", disable: "1" }]]);
   /** What was asked for each machine that has been made. */
   readonly made: Options[] = [];
   #files: File[];
+  #pools = [{ poolid: "labo", comment: "Essais", vms: ["109"], storage: ["local"] }];
   #rank = 0;
 
   constructor() {
@@ -66,7 +67,7 @@ export class Scene {
     if (own !== undefined) return own;
     const wall = path.match(/^(.+)\/firewall\/(.+)$/);
     if (wall) return this.#walls.answer(method, wall[1]!, wall[2]!, asked);
-    if (path.startsWith("/access/")) return this.#people.answer(method, path.slice(8), asked);
+    if (path.startsWith("/access/")) return this.people.answer(method, path.slice(8), asked);
     const machine = path.match(/^\/nodes\/aris\/(?:lxc|qemu)\/(\d+)(?:\/(.+))?$/), guest = this.#guests.get(machine?.[1] ?? "");
     if (machine && guest) return this.#ofGuest(method, machine[1]!, guest, machine[2] ?? "", asked);
     const task = path.match(/^\/nodes\/aris\/tasks\/([^/]+)(?:\/(.+))?$/);
@@ -83,7 +84,7 @@ export class Scene {
     if (act) return this.#onStorage(method, act[1]!, act[2]!, asked);
     switch (path) {
       case "/nodes": return [{ node: "aris" }];
-      case "/pools": return [];
+      case "/pools": return this.#ofPools(method, asked);
       case "/cluster/status": return [{ type: "node", name: "aris", ip: "192.168.1.125", online: 1, local: 1 }];
       case "/cluster/nextid": return "101";
       case "/nodes/aris/aplinfo":
@@ -105,6 +106,17 @@ export class Scene {
       case "/nodes/aris/vzdump": return this.#begin("vzdump", asked.get("vmid") ?? "", ["INFO: starting new backup job", "INFO:  34% (11.0 GiB of 32.0 GiB) in 21s, read: 512.0 MiB/s, write: 180.1 MiB/s"]);
       default: return path.startsWith("/cluster/mapping/") ? [] : undefined;
     }
+  }
+
+  #ofPools(method: string, asked: URLSearchParams): unknown {
+    const id = asked.get("poolid"), pool = this.#pools.find(({ poolid }) => poolid === id), listed = (name: string) => asked.get(name)?.split(",").filter(Boolean) ?? [];
+    if (method === "GET") return id ? [{ ...pool, members: [...(pool?.vms ?? []).map(vmid => ({ type: "lxc", vmid: Number(vmid) })), ...(pool?.storage ?? []).map(storage => ({ type: "storage", storage }))] }] : this.#pools.map(({ poolid, comment }) => ({ poolid, comment }));
+    if (method === "POST") return this.#pools.push({ poolid: id ?? "", comment: asked.get("comment") ?? "", vms: [], storage: [] }) && null;
+    if (method === "DELETE") return (this.#pools = this.#pools.filter(other => other !== pool)), null;
+    if (!pool) return undefined;
+    if (asked.has("comment")) pool.comment = asked.get("comment")!;
+    for (const part of ["vms", "storage"] as const) pool[part] = asked.has("delete") ? pool[part].filter(name => !listed(part).includes(name)) : [...pool[part], ...listed(part)];
+    return null;
   }
 
   #ofDefinitions(method: string, name: string | undefined, asked: URLSearchParams): unknown {

@@ -79,7 +79,7 @@ describe("the way into a server", () => {
 
   test("a password becomes a token, and is not kept", async () => {
     const known = await signedIn(), file = await readFile(join(folder, "servers.json"), "utf8"), [secret = ""] = server.tokens.values();
-    assert.deepEqual({ ...known, id: "" }, { id: "", name: "aris", address: `127.0.0.1:${server.port}`, user: "root@pam" });
+    assert.deepEqual({ ...known, id: "" }, { id: "", name: "aris", address: `127.0.0.1:${server.port}`, user: "root@pam", token: known.token });
     assert.deepEqual([...server.tokens.keys()], ["root@pam!trame-pc-d-aris-7c1e"]);
     assert.ok(!file.includes(password) && !file.includes(secret));
     assert.ok(Array.isArray(await library.api(known.id)?.call("GET", ["cluster", "resources"])));

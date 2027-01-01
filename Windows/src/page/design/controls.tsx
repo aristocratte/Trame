@@ -150,6 +150,8 @@ export function Titled({ title, children }: { title: string; children: ReactNode
 
 /** Two questions side by side. */
 export const Pair = ({ children }: { children: ReactNode }) => <div className={styles.pair}>{children}</div>;
+/** Two in a row, for as many rows as it takes. */
+export const FieldGrid = ({ children }: { children: ReactNode }) => <div className={styles.fields}>{children}</div>;
 
 /** What is rarely touched, under one plain row until it is wanted. @param used those that are not as usual: their names show while it is folded. */
 export function Advanced({ used = [], isWanted = false, children }: { used?: string[]; isWanted?: boolean; children: ReactNode }) {

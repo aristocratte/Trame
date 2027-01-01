@@ -1,0 +1,42 @@
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--secondary);
+
+  & > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
+    color: var(--ink);
+  }
+
+  & b {
+    font-weight: 500;
+  }
+}
+
+.seed {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 20px;
+
+  & > div {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  & code {
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+}
+
+.qr {
+  width: 168px;
+  height: 168px;
+  border-radius: 12px;
+  background: #fff;
+  fill: #000;
+}

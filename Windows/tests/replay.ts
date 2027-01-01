@@ -31,7 +31,7 @@ export async function replay(port = 0): Promise<Replay> {
       seen.push({ method, path, body });
       const give = (data: unknown) => answer.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(data instanceof Beside ? { success: 1, data: data.data, ...data.beside } : { success: 1, data }));
       const refuse = (status: number, message: string) => answer.writeHead(200).end(JSON.stringify({ success: 0, status, message, data: null }));
-      if (path === "/access/domains") return give([{ realm: "pve", comment: "Proxmox VE authentication server" }, { realm: "maison", comment: "Annuaire" }, { realm: "pam", comment: "Linux PAM" }]);
+      if (path === "/access/domains" && method === "GET") return give(scene.people.realms.map(({ realm, type, comment }) => ({ realm, type, comment })));
       if (path === "/access/ticket") return ticket(new URLSearchParams(body), give, refuse);
 
       const session = request.headers.cookie?.match(/PVEAuthCookie=([^;]+)/)?.[1], token = request.headers.authorization?.match(/^PVEAPIToken=([^=]+)=(.+)$/);
@@ -39,6 +39,8 @@ export async function replay(port = 0): Promise<Replay> {
       if (!isIn) return answer.writeHead(401, "No ticket").end();
 
       const own = path.match(/^\/access\/users\/([^/]+)\/token(?:\/(.+))?$/);
+      // Never with a token.
+      if (path.startsWith("/access/tfa") && method !== "GET" && token) return refuse(403, "Permission check failed (not available with API token, need proper ticket)");
       // Those of the app itself: they open the door. The others are only for show.
       if (own && (!own[2] || own[2].startsWith("trame"))) {
         const id = `${own[1]}!${own[2]}`;

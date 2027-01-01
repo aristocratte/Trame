@@ -48,6 +48,7 @@ export function answerPages(library: Library, door: Door, windows: ConsoleWindow
   // A note comes from the server: it may lead to a page, not start something on this computer.
   handle("openLink", v.tuple([v.pipe(v.string(), v.url(), v.regex(/^(https?|mailto):/i))]), ([address]) => shell.openExternal(address));
   handle("call", Call, async ([server, method, path, parameters]): Promise<Answer> => (library.api(server) ? asked(() => library.root(server).letIn(as => as.ask(method, path, parameters))) : { ok: false, refusal: { kind: "signIn" } }));
+  handle("callAsRoot", Call, async ([server, method, path, parameters]): Promise<Answer> => (library.api(server) ? asked(() => library.root(server).only(`/${path.join("/")}: not available with API token`, as => as.ask(method, path, parameters))) : { ok: false, refusal: { kind: "signIn" } }));
 
   handle("knock", v.tuple([v.string()]), ([server]) => library.api(server)?.knock());
 

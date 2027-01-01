@@ -43,10 +43,15 @@ export class Link {
     return (await this.#call(method, path, parameters)).data;
   }
 
-  async #call(method: Method, path: string[], parameters?: Parameters): Promise<Extract<Answer, { ok: true }>> {
-    const answer = await window.trame.call(this.server, method, path, parameters);
+  /** For what Proxmox never takes from a token. */
+  async sendAsRoot(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+    return (await this.#call(method, path, parameters, "callAsRoot")).data;
+  }
+
+  async #call(method: Method, path: string[], parameters?: Parameters, way: "call" | "callAsRoot" = "call"): Promise<Extract<Answer, { ok: true }>> {
+    const answer = await window.trame[way](this.server, method, path, parameters);
     if (answer.ok) return answer;
-    if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.#call(method, path, parameters);
+    if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.#call(method, path, parameters, way);
     throw new Unread(answer.refusal);
   }
 

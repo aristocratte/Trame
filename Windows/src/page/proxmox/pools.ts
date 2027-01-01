@@ -12,7 +12,7 @@ const Members = v.object({ comment: v.nullish(text, ""), members: v.nullish(v.ar
 export async function readingPools(link: Link): Promise<Pool[]> {
   const names = await link.get(["pools"], answer => v.parse(Names, answer));
   return Promise.all(names.map(async ({ poolid }) => {
-    const { comment, members } = await link.get(["pools", poolid], answer => v.parse(Members, answer));
+    const { comment, members } = await link.get(["pools"], answer => v.parse(v.tuple([Members]), answer)[0], { poolid });
     return { id: poolid, comment: comment.trim(), machines: members.flatMap(({ vmid }) => vmid ?? []).sort((a, b) => a - b), storages: members.flatMap(({ type, storage }) => (type === "storage" && storage ? [storage] : [])).sort() };
   }));
 }

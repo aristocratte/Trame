@@ -97,6 +97,8 @@ type SheetProps = {
   title: string;
   /** Without one there is nothing to decide: it is read, then closed. */
   confirmation?: string | undefined;
+  /** For what is told this once, in place of « Fermer »: a key pressed by mistake would lose it, so that nothing else closes it. */
+  acknowledgement?: string;
   isReady?: boolean;
   isDangerous?: boolean;
   width?: number;
@@ -109,7 +111,7 @@ type SheetProps = {
 };
 
 /** A window over the page, for something that takes several answers. Its button waits for as long as a field of it is red. */
-export function Sheet({ icon, title, confirmation, isReady = true, isDangerous, width = 560, close, confirm, aside, children }: SheetProps) {
+export function Sheet({ icon, title, confirmation, acknowledgement, isReady = true, isDangerous, width = 560, close, confirm, aside, children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null), depth = useContext(SheetDepth);
   useEffect(() => {
     dialog.current?.showModal();
@@ -126,12 +128,12 @@ export function Sheet({ icon, title, confirmation, isReady = true, isDangerous, 
   };
   return createPortal(
     <SheetDepth value={depth + 1}>
-      <dialog ref={dialog} className={styles.sheet} style={{ "--width": `${width}px` } as CSSProperties} aria-label={title} onCancel={event => event.target === dialog.current && (event.preventDefault(), close())}>
+      <dialog ref={dialog} className={styles.sheet} style={{ "--width": `${width}px` } as CSSProperties} aria-label={title} onCancel={event => event.target === dialog.current && (event.preventDefault(), acknowledgement || close())}>
         <form onSubmit={send} noValidate>
           <header>
             <IconTile icon={icon} side={34} />
             <h2>{title}</h2>
-            <IconButton icon={X} label="Fermer" isFilled={false} onClick={close} />
+            {!acknowledgement && <IconButton icon={X} label="Fermer" isFilled={false} onClick={close} />}
           </header>
           <div>{children}</div>
           <footer>
@@ -142,7 +144,7 @@ export function Sheet({ icon, title, confirmation, isReady = true, isDangerous, 
                 <Button type="submit" weight={isDangerous ? "danger" : "primary"} disabled={!isReady} className={styles.confirm}>{confirmation}</Button>
               </>
             ) : (
-              <Button type="submit">Fermer</Button>
+              <Button type="submit" weight={acknowledgement ? "primary" : "secondary"}>{acknowledgement ?? "Fermer"}</Button>
             )}
           </footer>
         </form>

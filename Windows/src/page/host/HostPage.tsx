@@ -2,6 +2,7 @@ import type { Cluster } from "../proxmox/cluster.ts";
 import type { Known, Session } from "../servers/session.ts";
 import type { Section, Subject } from "../shell/place.ts";
 import { useStore } from "../store.ts";
+import { AccountsPage } from "./accounts/AccountsPage.tsx";
 import { HostConsolePage } from "./console/HostConsolePage.tsx";
 import { DisksPage } from "./disks/DisksPage.tsx";
 import { ServerFirewallPage } from "./firewall/ServerFirewallPage.tsx";
@@ -22,6 +23,7 @@ function Part({ section }: { section: Section }) {
     case "network": return <NetworkPage />;
     case "disks": return <DisksPage />;
     case "firewall": return <ServerFirewallPage />;
+    case "accounts": return <AccountsPage />;
     default: return null;
   }
 }
