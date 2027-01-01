@@ -1,4 +1,5 @@
 import { datesBetween, nextAfter, readCalendar } from "../src/page/proxmox/calendar.ts";
+import { given } from "./beside.ts";
 import { Consoles } from "./consoles.ts";
 import { Hosts } from "./hosts.ts";
 import { Notices } from "./notices.ts";
@@ -26,6 +27,8 @@ export class Scene {
   readonly notices = new Notices();
   readonly consoles = new Consoles();
   readonly #storages = new Map<string, Options>([["local", { type: "dir", path: "/var/lib/vz", content: "backup,iso,vztmpl,snippets" }], ["local-lvm", { type: "lvmthin", vgname: "pve", thinpool: "data", content: "images,rootdir" }], ["nas", { type: "nfs", server: "192.168.1.20", export: "/volume1/pve", content: "backup", disable: "1" }]]);
+  /** The files that came, with what says that nothing of them is missing. */
+  readonly received: Options[] = [];
   /** What was asked for each machine that has been made. */
   readonly made: Options[] = [];
   #files: File[];
@@ -179,7 +182,13 @@ export class Scene {
 
   #onStorage(method: string, storage: string, part: string, asked: URLSearchParams): unknown {
     if (part === "download-url") return this.#fetch(storage, `iso/${asked.get("filename")}`, "iso");
-    if (part === "upload") return this.#begin("imgcopy", "");
+    if (part === "upload") {
+      if (!asked.get("filename") || !asked.get("content")) throw new Refused("missing content type");
+      const content = asked.get("content")!, name = asked.get("filename")!;
+      this.received.push(given(asked));
+      this.#files.push({ volid: `${storage}:${content}/${name}`, content, format: content === "iso" ? "iso" : "tzst", size: Number(asked.get("size")), ctime: now() });
+      return this.#begin("imgcopy", "");
+    }
     const keep = Number(asked.get("prune-backups")?.match(/keep-last=(\d+)/)?.[1] ?? 99), backups = this.#files.filter(({ content, volid }) => content === "backup" && volid.startsWith(`${storage}:`)).sort((a, b) => b.ctime - a.ctime), seen = new Map<number, number>();
     const marked = backups.map(({ volid, vmid = 0, ctime, protected: isProtected }) => { const rank = seen.get(vmid) ?? 0; if (!isProtected) seen.set(vmid, rank + 1); return { volid, vmid, ctime, mark: isProtected ? "protected" : rank < keep ? "keep" : "remove" }; });
     if (method === "GET") return marked;
@@ -253,7 +262,12 @@ export class Scene {
       case "agent/get-users": return { result: [] };
       case "status/current": return { ...state, serial: guest.config.serial0 ? 1 : undefined, swap: 4.2e7, maxswap: 5.3e8 };
       case "monitor": return "VM status: running\r\n";
-      case "": return method === "DELETE" ? this.#begin(`${family}destroy`, id) : [];
+      case "": {
+        if (method !== "DELETE") return [];
+        this.#guests.delete(id);
+        this.#resources.splice(this.#resources.findIndex(({ vmid }) => String(vmid) === id), 1);
+        return this.#begin(`${family}destroy`, id);
+      }
       case "cloudinit": return null;
       default: return method === "GET" ? undefined : this.#begin(`${family}${part.replace(/\W/g, "")}`, id);
     }

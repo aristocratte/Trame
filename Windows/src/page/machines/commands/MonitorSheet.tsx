@@ -21,7 +21,7 @@ export function MonitorSheet({ close }: { close: () => void }) {
   const { session, machine } = useMachine(), [exchanges, setExchanges] = useState<{ id: number; command: string; answer: Reading<string> }[]>([]), [typed, setTyped] = useState(""), [question, setQuestion] = useState<Question>();
   /** How far back the arrows have gone. */
   const [recalled, setRecalled] = useState<number>(), box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => box.current?.scrollTo(0, box.current.scrollHeight), [exchanges]);
+  useLayoutEffect(() => void box.current?.scrollTo(0, box.current.scrollHeight), [exchanges]);
 
   const send = async (command: string) => {
     const id = (exchanges.at(-1)?.id ?? 0) + 1;

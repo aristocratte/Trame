@@ -39,6 +39,7 @@ export class Hosts {
   #network(method: string, name: string | undefined, asked: URLSearchParams): unknown {
     const line = (own: Options) => Object.entries(own).filter(([option]) => option !== "active").map(([option, value]) => `\t${option} ${value.trim()}`), before = new Map(this.#inUse.map(own => [own.iface, own])), after = new Map(this.#written.map(own => [own.iface, own]));
     const changes = [...new Set([...before.keys(), ...after.keys()])].filter(iface => JSON.stringify(before.get(iface)) !== JSON.stringify(after.get(iface))).flatMap(iface => [` iface ${iface}`, ...line(before.get(iface) ?? {}).map(text => `-${text}`), ...line(after.get(iface) ?? {}).map(text => `+${text}`)]);
+    if (method === "GET" && asked.get("type") === "any_bridge") return this.#inUse.filter(({ type }) => type === "bridge");
     if (method === "GET") return new Beside(this.#written, changes.length ? { changes: ["--- /etc/network/interfaces", "+++ /etc/network/interfaces.new", ...changes].join("\n") } : {});
     if (!name && method === "PUT") return (this.#inUse = structuredClone(this.#written)), this.#begin("srvreload", "networking");
     if (!name && method === "DELETE") return (this.#written = structuredClone(this.#inUse)), null;
