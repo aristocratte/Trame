@@ -26,6 +26,7 @@ const bridge: Bridge = {
   leaveRoot: server => ipcRenderer.invoke("leaveRoot", server),
   openLink: address => ipcRenderer.invoke("openLink", address),
   call: (server, method, path, parameters) => ipcRenderer.invoke("call", server, method, path, parameters),
+  knock: server => ipcRenderer.invoke("knock", server),
   upload: async (server, upload, path, fields, file, name, tell) => {
     uploads.set(upload, tell);
     try {

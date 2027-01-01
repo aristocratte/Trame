@@ -1,4 +1,4 @@
-import type { ConsoleAnswer, ConsoleEars, ConsoleTarget, Method, Parameters, Refusal } from "../../bridge.ts";
+import type { Answer, ConsoleAnswer, ConsoleEars, ConsoleTarget, Ends, Method, Parameters, Refusal } from "../../bridge.ts";
 import { Store } from "../store.ts";
 
 /** Why something could not be read, or done. */
@@ -26,19 +26,27 @@ export class Link {
     this.server = server;
   }
 
-  async get<Value>(path: string[], understand: (data: unknown) => Value, parameters?: Parameters): Promise<Value> {
-    const data = await this.send("GET", path, parameters);
+  /** @param understand is also given what Proxmox puts beside the data */
+  async get<Value>(path: string[], understand: (data: unknown, beside: Record<string, unknown>) => Value, parameters?: Parameters): Promise<Value> {
+    const { data, beside = {} } = await this.#call("GET", path, parameters);
     try {
-      return understand(data);
+      return understand(data, beside);
     } catch {
       throw new Unread({ kind: "rejected", message: `Réponse inattendue de Proxmox\u00A0: /${path.join("/")}` });
     }
   }
 
+  /** See `Bridge.knock`. */
+  knock = (): Promise<Ends | undefined> => window.trame.knock(this.server);
+
   async send(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+    return (await this.#call(method, path, parameters)).data;
+  }
+
+  async #call(method: Method, path: string[], parameters?: Parameters): Promise<Extract<Answer, { ok: true }>> {
     const answer = await window.trame.call(this.server, method, path, parameters);
-    if (answer.ok) return answer.data;
-    if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.send(method, path, parameters);
+    if (answer.ok) return answer;
+    if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.#call(method, path, parameters);
     throw new Unread(answer.refusal);
   }
 

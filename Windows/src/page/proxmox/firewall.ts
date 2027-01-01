@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import type { Parameters } from "../../bridge.ts";
-import { type Link, Unread } from "../servers/link.ts";
+import { attempt, type Link, Unread } from "../servers/link.ts";
 import { pathOf } from "./calls.ts";
 import type { Machine } from "./cluster.ts";
 import { type Change, changeBetween } from "./configuration/change.ts";
@@ -117,6 +117,43 @@ export const readingGroups = async (link: Link): Promise<Group[]> => {
   const groups = await link.get(["cluster", "firewall", "groups"], answer => v.parse(v.array(v.object({ group: text, comment: v.nullish(text, "") })), answer));
   return Promise.all(groups.map(async ({ group, comment }) => ({ name: group, comment, rules: await link.get(["cluster", "firewall", "groups", group], readRules) })));
 };
+
+export const addGroup = async (link: Link, name: string, comment: string): Promise<void> => void (await link.send("POST", ["cluster", "firewall", "groups"], { group: name, ...said("comment", comment) }));
+/** The rules that use it follow its new name. */
+export const renameGroup = async (link: Link, old: string, name: string, comment: string): Promise<void> => void (await link.send("POST", ["cluster", "firewall", "groups"], { group: name, rename: old, comment }));
+/** Proxmox only lets go of an empty one: its rules go first, from the last. */
+export async function removeGroup(link: Link, name: string): Promise<void> {
+  const path = ["cluster", "firewall", "groups", name], rules = await link.get(path, readRules);
+  for (const { place } of rules.toReversed()) await link.send("DELETE", [...path, String(place)]);
+  await link.send("DELETE", path);
+}
+
+/** The address each host goes by, `192.168.1.125`. Whatever the rules say, Proxmox lets in the network it stands in. */
+export const readingHostAddresses = (link: Link): Promise<Record<string, string>> =>
+  link.get(["cluster", "status"], answer => Object.fromEntries(v.parse(v.array(v.object({ type: text, name: text, ip: maybe })), answer).flatMap(({ type, name, ip }) => (type === "node" && ip ? [[name, ip]] : []))));
+
+/** What became of putting up the firewall of the whole server. `shutUsOut`: no new connection came through any more, and it is down again. `unwatched`: the service that would take it down again is not running on this host, and nothing was tried. */
+export type Raising = { is: "up" } | { is: "shutUsOut" } | { is: "unwatched"; node: string };
+/**
+ * Puts the firewall of the whole server up, the way Proxmox means it to be done from afar: for a minute first, then for good once somebody has come in.
+ * @param nodes every host
+ * @param isRehearsed whether to begin with that minute. The firewall made with nftables does not know about it.
+ */
+export async function raiseFirewall(link: Link, nodes: string[], isRehearsed: boolean): Promise<Raising> {
+  const options = ["cluster", "firewall", "options"];
+  if (isRehearsed) for (const node of nodes) if ((await link.get(["nodes", node, "services", "pve-firewall", "state"], answer => v.parse(v.object({ state: text }), answer).state)) !== "running") return { is: "unwatched", node };
+  // Proxmox writes the time down in place of a number above 1, filters at once, and forgets it all a minute later.
+  await link.send("PUT", options, { enable: isRehearsed ? "2" : "1" });
+  // Once more: a line can fail for other reasons, and the minute is not over.
+  if (!(await link.knock()) && !(await link.knock())) {
+    // The line that is open may still get through. Otherwise the minute ends without us, when there is one.
+    const answer = await attempt(() => link.send("PUT", options, { delete: "enable" }));
+    if ("refusal" in answer && !isRehearsed) throw new Unread(answer.refusal);
+    return { is: "shutUsOut" };
+  }
+  if (isRehearsed) await link.send("PUT", options, { enable: "1" });
+  return { is: "up" };
+}
 
 /** One change to a firewall, applied at once. Proxmox puts a new rule first. It does not follow a new name into the rules that use the old one. */
 export type WallChange =

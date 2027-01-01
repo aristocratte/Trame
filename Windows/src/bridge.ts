@@ -27,7 +27,8 @@ export type Refusal =
   | { kind: "rootOnly"; message: string }
   | { kind: "rejected"; message: string };
 
-export type Answer = { ok: true; data: unknown } | { ok: false; refusal: Refusal };
+/** @property beside what Proxmox sometimes puts next to the data, by name: what is written and not in use yet, a total */
+export type Answer = { ok: true; data: unknown; beside?: Record<string, unknown> } | { ok: false; refusal: Refusal };
 
 export type Server = { id: string; name: string; address: string; user: string };
 
@@ -79,6 +80,8 @@ export type ConsoleEars = {
   end(refusal: Refusal | undefined): void;
 };
 export type ConsoleAnswer = { ok: true; line: ConsoleLine } | { ok: false; refusal: Refusal };
+/** The two ends of the way to a server: the address this computer comes from, and the one it goes to. */
+export type Ends = { source: string; destination: string };
 /** A machine among those of all servers. */
 export type Place = { server: string; machine: number };
 
@@ -97,6 +100,8 @@ export interface Bridge {
   openLink(address: string): Promise<void>;
   /** @param path one segment each: `["nodes", "aris", "status"]` */
   call(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  /** Comes in by a new connection, whatever those that are open still let through. @returns nothing when nobody answers */
+  knock(server: string): Promise<Ends | undefined>;
   /** A file of this computer, in a form. @param upload a name of its own, to stop it by @param name what it will be called there @param tell how much has gone, from 0 to 1 */
   upload(server: string, upload: string, path: string[], fields: Parameters, file: File, name: string, tell: (share: number) => void): Promise<Answer>;
   stopUpload(upload: string): void;

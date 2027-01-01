@@ -23,7 +23,12 @@ export class Api {
   }
 
   /** What Proxmox put under `data`. Throws `Refused`. */
-  async call(method: Method, path: string[], parameters: Parameters = {}): Promise<unknown> {
+  async call(method: Method, path: string[], parameters?: Parameters): Promise<unknown> {
+    return (await this.ask(method, path, parameters)).data;
+  }
+
+  /** With what it put beside. */
+  async ask(method: Method, path: string[], parameters: Parameters = {}): Promise<Opened> {
     const form = new URLSearchParams(parameters).toString(), hasBody = method === "POST" || method === "PUT";
     const { status, body } = await this.#line.exchange({
       method,
@@ -37,7 +42,7 @@ export class Api {
 
   async send(path: string[], load: Load): Promise<unknown> {
     const { status, body } = await this.#line.exchange({ method: "POST", path: `/api2/extjs${path.map(part => `/${encodeURIComponent(part)}`).join("")}`, headers: this.#credential, load });
-    return open(status, body);
+    return open(status, body).data;
   }
 
   /** A conversation that stays open. */
@@ -45,16 +50,23 @@ export class Api {
     return this.#line.converse(`/api2/json${path.map(part => `/${encodeURIComponent(part)}`).join("")}?${new URLSearchParams(parameters).toString()}`, this.#credential);
   }
 
+  knock = (): ReturnType<Line["knock"]> => this.#line.knock();
+
   close(): void {
     this.#line.close();
   }
 }
 
+type Opened = { data: unknown; beside: Record<string, unknown> };
+
 /** `{"success":1,"data":…}`, or `{"success":0,"status":500,"message":…}`: HTTP says 200 in both cases. */
-export function open(status: number, body: string): unknown {
+export function open(status: number, body: string): Opened {
   const envelope = parse(body);
   if (!envelope || !("success" in envelope)) throw new Refused(unwrapped(status));
-  if (Number(envelope.success)) return envelope.data;
+  if (Number(envelope.success)) {
+    const { success: _, data, ...beside } = envelope;
+    return { data, beside };
+  }
 
   const details = Object.entries((envelope.errors as Record<string, unknown> | null) ?? {}).map(([name, reason]) => `${name}: ${String(reason)}`);
   const message = [String(envelope.message ?? ""), ...details].map(line => line.trim()).filter(Boolean).join("\n") || "Proxmox n’a pas dit pourquoi.";

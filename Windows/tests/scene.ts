@@ -1,4 +1,5 @@
 import { Consoles } from "./consoles.ts";
+import { Hosts } from "./hosts.ts";
 import { People } from "./people.ts";
 import { recorded } from "./recorded.ts";
 import { Refused, Walls } from "./walls.ts";
@@ -19,6 +20,7 @@ export class Scene {
   readonly #tasks: Entry[] = [];
   readonly #walls = new Walls();
   readonly #people = new People();
+  readonly #hosts = new Hosts((...task) => this.#begin(...task));
   readonly consoles = new Consoles();
   readonly #storages = new Map<string, Options>([["local", { type: "dir", path: "/var/lib/vz", content: "backup,iso,vztmpl,snippets" }], ["local-lvm", { type: "lvmthin", vgname: "pve", thinpool: "data", content: "images,rootdir" }], ["nas", { type: "nfs", server: "192.168.1.20", export: "/volume1/pve", content: "backup", disable: "1" }]]);
   /** What was asked for each machine that has been made. */
@@ -60,6 +62,8 @@ export class Scene {
 
   /** @returns nothing for what it does not know */
   answer(method: string, path: string, asked: URLSearchParams): unknown {
+    const own = path.startsWith("/nodes/aris/") ? this.#hosts.answer(method, path.slice(12), asked) : undefined;
+    if (own !== undefined) return own;
     const wall = path.match(/^(.+)\/firewall\/(.+)$/);
     if (wall) return this.#walls.answer(method, wall[1]!, wall[2]!, asked);
     if (path.startsWith("/access/")) return this.#people.answer(method, path.slice(8), asked);
@@ -75,11 +79,12 @@ export class Scene {
     if (named) return this.#ofDefinitions(method, named[1], asked);
     const made = path.match(/^\/nodes\/aris\/(lxc|qemu)$/);
     if (made && method === "POST") return this.#make(made[1] as Guest["kind"], asked);
-    const own = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/(prunebackups|download-url|upload)$/);
-    if (own) return this.#onStorage(method, own[1]!, own[2]!, asked);
+    const act = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/(prunebackups|download-url|upload)$/);
+    if (act) return this.#onStorage(method, act[1]!, act[2]!, asked);
     switch (path) {
       case "/nodes": return [{ node: "aris" }];
       case "/pools": return [];
+      case "/cluster/status": return [{ type: "node", name: "aris", ip: "192.168.1.125", online: 1, local: 1 }];
       case "/cluster/nextid": return "101";
       case "/nodes/aris/aplinfo":
         if (method === "POST") return this.#fetch(asked.get("storage") ?? "", `vztmpl/${asked.get("template")}`, "vztmpl");
@@ -91,7 +96,6 @@ export class Scene {
       case "/nodes/aris/status": return recorded("host");
       case "/nodes/aris/tasks": return this.#tasks.filter(({ id }) => !asked.has("vmid") || id === asked.get("vmid"));
       case "/nodes/aris/rrddata": return invented(asked.get("timeframe") ?? "hour", 0.0182, 9.2e9, 16_537_030_656);
-      case "/nodes/aris/network": return [{ iface: "vmbr0", type: "bridge", cidr: "192.168.1.125/24" }, { iface: "vmbr1", type: "bridge", comments: "Labo réseau\n" }];
       case "/nodes/aris/capabilities/qemu/cpu": return ["host", "kvm64", "max", "qemu64", "x86-64-v2-AES", "x86-64-v3", "EPYC", "Skylake-Client"].map(name => ({ name }));
       case "/nodes/aris/capabilities/qemu/machines": return ["9.2", "9.0", "8.1"].flatMap(version => ["q35", "i440fx"].map(kind => ({ id: `pc-${kind}-${version}`, version })));
       case "/nodes/aris/hardware/pci": return [{ id: "0000:00:02.0", vendor_name: "Intel Corporation", device_name: "UHD Graphics 630" }, { id: "0000:00:1f.6", vendor_name: "Intel Corporation", device_name: "Ethernet Connection" }];

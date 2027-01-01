@@ -29,7 +29,7 @@ type Props = {
 };
 
 /** The rules in the order they are tried: the first that matches decides. */
-export function RulesBlock({ desk, firewall, context, title = "Règles", nothing, starters, isMain = true, elsewhere, write }: Props) {
+export function RuleList({ desk, firewall, context, write }: Pick<Props, "desk" | "firewall" | "context" | "write">) {
   const { rules } = firewall, { groups } = context, idle = idleRules(firewall), { grip, place, held } = useReorder(rules.length, (from, to) => desk.ask([{ is: "moveRule", from, to }]));
   const flawOf = (rule: Rule): Flaw | undefined => {
     const [missing] = context.book.missingIn(rule);
@@ -38,21 +38,27 @@ export function RulesBlock({ desk, firewall, context, title = "Règles", nothing
     if (rule.direction === "group" && groups && !groups.some(({ name }) => name === rule.action)) return { title: "Groupe inconnu", help: "Ce groupe n’est plus sur le serveur\u00A0: la règle est sans effet." };
     return missing ? { title: "Adresse inconnue", help: `${missing} n’est dans aucune adresse enregistrée\u00A0: la règle est sans effet.` } : undefined;
   };
+  return (
+    <div>
+      {rules.map(rule => (
+        <RuleRow
+          key={rule.place} rule={rule} flaw={flawOf(rule)} isHeld={held === rule.place} style={place(rule.place)} isWatched={desk.shutsTheDoor([{ is: "removeRule", place: rule.place }])}
+          turn={isOn => desk.ask([{ is: "replaceRule", rule: { ...rule, isOn } }])} edit={() => write(draftOf(rule))} remove={() => desk.ask([{ is: "removeRule", place: rule.place }])}
+          handle={rules.length > 1 && <button type="button" className={optionStyles.grip} aria-label="Déplacer" title="Glisser pour changer l’ordre" {...grip(rule.place)}><GripVertical size={16} strokeWidth={1.9} /></button>}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** With what adds to them. */
+export function RulesBlock({ desk, firewall, context, title = "Règles", nothing, starters, isMain = true, elsewhere, write }: Props) {
+  const { rules } = firewall, { groups } = context;
   const more = groups && <MoreMenu label="Autres façons d’ajouter" families={[[{ title: "Insérer un groupe de sécurité…", icon: Layers, isOff: !groups.length, help: groups.length ? undefined : "Le serveur n’en a pas encore", choose: () => write(newDraft({ is: "group" })) }, ...(elsewhere ? [{ title: elsewhere.title, icon: Server, choose: elsewhere.write }] : [])]]} />;
   return (
     <Block title={title} count={rules.length || undefined} actions={<div style={{ display: "flex", gap: 8 }}>{more}<Button weight={isMain ? "primary" : "secondary"} icon={Plus} onClick={() => write(newDraft())}>Ajouter une règle</Button></div>}>
       {!rules.length && <Empty icon={nothing.icon} text={nothing.text}>{starters.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>{starters.map(({ name }) => <Button key={name} icon={Plus} onClick={() => write(newDraft({ is: "service", name }))}>{name}</Button>)}</div>}</Empty>}
-      {rules.length > 0 && (
-        <div>
-          {rules.map(rule => (
-            <RuleRow
-              key={rule.place} rule={rule} flaw={flawOf(rule)} isHeld={held === rule.place} style={place(rule.place)} isWatched={desk.shutsTheDoor([{ is: "removeRule", place: rule.place }])}
-              turn={isOn => desk.ask([{ is: "replaceRule", rule: { ...rule, isOn } }])} edit={() => write(draftOf(rule))} remove={() => desk.ask([{ is: "removeRule", place: rule.place }])}
-              handle={rules.length > 1 && <button type="button" className={optionStyles.grip} aria-label="Déplacer" title="Glisser pour changer l’ordre" {...grip(rule.place)}><GripVertical size={16} strokeWidth={1.9} /></button>}
-            />
-          ))}
-        </div>
-      )}
+      {rules.length > 0 && <RuleList desk={desk} firewall={firewall} context={context} write={write} />}
     </Block>
   );
 }

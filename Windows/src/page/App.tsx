@@ -1,10 +1,11 @@
-import { Clock, Server as Rack } from "lucide-react";
+import { Server as Rack } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Server } from "../bridge.ts";
 import { Sheet } from "./design/overlays.tsx";
 import type { Cluster } from "./proxmox/cluster.ts";
-import { Empty, Explanation, IconTile, PageHeader } from "./design/parts.tsx";
+import { Explanation, IconTile, PageHeader } from "./design/parts.tsx";
 import { ConsoleWindow, placeIn } from "./machines/console/ConsoleWindow.tsx";
+import { HostPage } from "./host/HostPage.tsx";
 import { MachinePage } from "./machines/MachinePage.tsx";
 import { MakingPage } from "./newMachine/MakingPage.tsx";
 import { NewMachinePage } from "./newMachine/NewMachinePage.tsx";
@@ -17,7 +18,6 @@ import { type Known, Session } from "./servers/session.ts";
 import { Page } from "./shell/Page.tsx";
 import type { Subject } from "./shell/place.ts";
 import { Sidebar } from "./shell/Sidebar.tsx";
-import { sectionWords } from "./shell/sections.ts";
 import styles from "./shell/window.module.css";
 import { adding } from "./storages/adding.ts";
 import { StoragePage } from "./storages/StoragePage.tsx";
@@ -90,7 +90,7 @@ function PageAbout({ session, known, subject, open }: { session: Session; known:
       if (storage) return <StoragePage key={storage.id} session={session} known={known} cluster={cluster} storage={storage} open={open} />;
       break;
     }
-    case "host": return <Later icon={sectionWords[subject.section].icon} title={sectionWords[subject.section].title} facts={[session.server.name]} />;
+    case "host": return <HostPage session={session} known={known} cluster={cluster} section={subject.section} open={open} />;
     case "tasks": return <TasksPage link={session.link} tasks={known.tasks} cluster={cluster} opened={subject.task} open={open} />;
     case "newMachine": return <NewMachinePage session={session} known={known} cluster={cluster} subject={subject} open={open} />;
   }
@@ -103,13 +103,6 @@ function NewStorage({ cluster }: { cluster: Cluster }) {
   if (!asked) return null;
   return "failure" in asked ? <Sheet icon={Rack} title="Impossible de lire les stockages" close={close}><Explanation>{asked.failure}</Explanation></Sheet> : <StorageSheet session={asked.session} cluster={cluster} sleeping={asked.sleeping} close={close} />;
 }
-
-/** A page this version does not have yet. */
-const Later = ({ icon, tint, ...header }: { icon: typeof Rack; tint?: string | undefined; title: string; state?: { text: string; tint: string }; facts: string[] }) => (
-  <Page header={<PageHeader tile={<IconTile icon={icon} tint={tint} side={42} />} {...header} />}>
-    <Empty icon={Clock} text="Cette page n’est pas encore dans la version Windows" />
-  </Page>
-);
 
 /** In place of the pages of a server that has not answered yet. They come by themselves. */
 const Waiting = ({ server, known: { failure } }: { server: Server; known: Known }) => (

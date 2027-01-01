@@ -160,7 +160,7 @@ export class AddressBook {
 
 const transports: Record<string, string> = { 1: "icmp", 6: "tcp", 17: "udp", 58: "icmpv6", "ipv6-icmp": "icmpv6" };
 /** Whether a rule speaks of something that arrives. All it asks for has to be so. */
-function isAbout(rule: Rule, arrival: Arrival, book: AddressBook): Guess {
+export function isAbout(rule: Rule, arrival: Arrival, book: AddressBook): Guess {
   const { macro, proto, dport, sport, iface } = rule;
   const matter = (): Guess => {
     if (macro) return serviceCovers(serviceNamed(macro), arrival.transport, arrival.port);

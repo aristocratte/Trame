@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { type Duplex, Readable } from "node:stream";
 import tls from "node:tls";
 import WebSocket from "ws";
-import type { Certificate, Method, Refusal } from "../../bridge.ts";
+import type { Certificate, Ends, Method, Refusal } from "../../bridge.ts";
 import type { Address } from "./address.ts";
 
 /** How we decide that the right machine answers. */
@@ -35,15 +35,17 @@ export class Line {
   /** The last certificate the server showed, accepted or not. */
   presented: Certificate | undefined;
   readonly #address: Address;
+  readonly #gate: () => Gate;
   readonly #agent: Gate;
 
   /** @param trust `"look"` takes any certificate, to see which one is there: nothing secret may follow. */
   constructor(address: Address, trust: Trust | "look") {
     this.#address = address;
-    this.#agent = new Gate(certificate => {
+    this.#gate = () => new Gate(certificate => {
       this.presented = certificate;
       return trust === "look" || (trust.kind === "system" ? certificate.isVouchedFor : certificate.fingerprint === trust.fingerprint);
     });
+    this.#agent = this.#gate();
   }
 
   async exchange(asked: Request): Promise<{ status: number; body: string }> {
@@ -53,6 +55,28 @@ export class Line {
       // The server had just let go of a connection we kept: to read again does no harm.
       if (asked.method === "GET" && error instanceof Dropped) return this.#attempt(asked);
       throw error;
+    }
+  }
+
+  /** Comes in by a new connection, as those we keep go on behind a firewall that has just shut. @returns its two ends, nothing when nobody answers */
+  async knock(): Promise<Ends | undefined> {
+    const gate = this.#gate(), { host, port } = this.#address, plain = (address = "") => address.split("%")[0]!;
+    try {
+      return await new Promise<Ends>((resolve, reject) => {
+        const request = https.request({ agent: gate, host, port, path: "/api2/json/access/domains", timeout: 8_000 }, answer => {
+          const { localAddress, remoteAddress } = answer.socket;
+          answer.resume();
+          answer.on("end", () => resolve({ source: plain(localAddress), destination: plain(remoteAddress) }));
+          answer.on("error", reject);
+        });
+        request.on("timeout", () => request.destroy(new Error("nobody answers")));
+        request.on("error", reject);
+        request.end();
+      });
+    } catch {
+      return undefined;
+    } finally {
+      gate.destroy();
     }
   }
 

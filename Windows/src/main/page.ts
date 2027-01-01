@@ -25,14 +25,15 @@ export function answerPages(library: Library, door: Door, windows: ConsoleWindow
       if (!isOurs(event.sender, event.senderFrame)) throw new Error("unknown page");
       return answer(v.parse(shape, args), event.sender);
     });
-  const told = async <Value>(ask: () => Promise<Value>): Promise<{ ok: true; data: Value } | { ok: false; refusal: Refusal }> => {
+  const asked = async <Value extends object>(ask: () => Promise<Value>): Promise<({ ok: true } & Value) | { ok: false; refusal: Refusal }> => {
     try {
-      return { ok: true, data: await ask() };
+      return { ok: true, ...(await ask()) };
     } catch (error) {
       if (error instanceof Refused) return { ok: false, refusal: error.refusal };
       throw error;
     }
   };
+  const told = <Value>(ask: () => Promise<Value>) => asked(async () => ({ data: await ask() }));
   handle("servers", v.tuple([]), () => library.list());
   handle("signIn", v.tuple([Form]), ([form]) => door.signIn({ ...form, accepted: form.accepted } as Parameters<Door["signIn"]>[0]));
   handle("confirm", v.tuple([v.string(), v.string()]), ([attempt, code]) => door.confirm(attempt, code));
@@ -46,7 +47,9 @@ export function answerPages(library: Library, door: Door, windows: ConsoleWindow
   handle("leaveRoot", v.tuple([v.string()]), ([server]) => library.root(server).leave());
   // A note comes from the server: it may lead to a page, not start something on this computer.
   handle("openLink", v.tuple([v.pipe(v.string(), v.url(), v.regex(/^(https?|mailto):/i))]), ([address]) => shell.openExternal(address));
-  handle("call", Call, async ([server, method, path, parameters]): Promise<Answer> => (library.api(server) ? told(() => library.root(server).letIn(as => as.call(method, path, parameters))) : { ok: false, refusal: { kind: "signIn" } }));
+  handle("call", Call, async ([server, method, path, parameters]): Promise<Answer> => (library.api(server) ? asked(() => library.root(server).letIn(as => as.ask(method, path, parameters))) : { ok: false, refusal: { kind: "signIn" } }));
+
+  handle("knock", v.tuple([v.string()]), ([server]) => library.api(server)?.knock());
 
   const uploads = new Map<string, AbortController>();
   handle("upload", v.tuple([v.string(), v.string(), Path, v.record(v.string(), v.string()), v.pipe(v.string(), v.nonEmpty()), v.pipe(v.string(), v.regex(/^[\w.-]+$/))]), async ([server, id, path, fields, file, name], page): Promise<Answer> => {

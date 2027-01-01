@@ -1,0 +1,63 @@
+.diff {
+  width: 460px;
+  max-height: 320px;
+  padding: 16px;
+  overflow: auto;
+  font-family: "Cascadia Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
+  user-select: text;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 36px;
+}
+
+.figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+
+  & > div {
+    width: 120px;
+  }
+
+  & > b {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+
+  & > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 30px;
+  }
+
+  & span {
+    color: var(--secondary);
+  }
+
+  & b {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    user-select: text;
+  }
+
+  & [data-known="true"] > span {
+    color: var(--ink);
+  }
+
+  & [data-failing="true"] > b {
+    color: var(--danger);
+  }
+}
