@@ -13,6 +13,7 @@ import { failureOf, valueOf } from "./file.ts";
 import { titleOf } from "./jobs.ts";
 import { MachineHeader } from "./MachineHeader.tsx";
 import { RefusalNotice, Spotlight } from "./marks.tsx";
+import { OptionsPage } from "./options/OptionsPage.tsx";
 import { SnapshotsPage } from "./snapshots/SnapshotsPage.tsx";
 import { MachineSummary } from "./summary/MachineSummary.tsx";
 import type { MachineTab } from "./tabs.ts";
@@ -50,6 +51,7 @@ function useSpotlight(subject: Extract<Subject, { is: "machine" }>): string | un
 function Part({ tab, task }: { tab: MachineTab; task: string | undefined }) {
   switch (tab) {
     case "summary": return <MachineSummary />;
+    case "options": return <OptionsPage />;
     case "snapshots": return <SnapshotsPage />;
     case "backups": return <BackupsPage />;
     case "tasks": return <MachineTasks opened={task} />;

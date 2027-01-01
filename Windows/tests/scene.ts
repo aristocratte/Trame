@@ -1,0 +1,158 @@
+import { recorded } from "./recorded.ts";
+
+type Options = Record<string, string>;
+type Snapshot = { name: string; snaptime: number; description: string; parent?: string; vmstate?: 0 | 1 };
+type Guest = { kind: "lxc" | "qemu"; config: Options; next: Options; snapshots: Snapshot[]; parent?: string };
+type Entry = { upid: string; type: string; id: string; starttime: number; endtime?: number; status?: string; user: string; log: string[] };
+type File = { volid: string; content: string; format: string; size: number; ctime: number; vmid?: number; notes?: string; protected?: 0 | 1 };
+
+const now = () => Math.floor(Date.now() / 1000), day = 86_400, texts = (options: object): Options => Object.fromEntries(Object.entries(options).map(([name, value]) => [name, String(value)]));
+const GiB = 1024 ** 3;
+
+/** What a small server answers, and what becomes of what is asked of it. What was not recorded is invented. */
+export class Scene {
+  readonly #resources = structuredClone(recorded("resources")) as Record<string, unknown>[];
+  readonly #guests = new Map<string, Guest>();
+  readonly #tasks: Entry[] = [];
+  #files: File[];
+  #rank = 0;
+
+  constructor() {
+    const known = recorded("configurations") as Record<string, object>, guest = (id: string, kind: Guest["kind"], config: object, more: Partial<Guest> = {}) => this.#guests.set(id, { kind, config: texts(config), next: texts(config), snapshots: [], ...more });
+    guest("100", "lxc", { arch: "amd64", cores: 1, hostname: "accueil-web", memory: 256, net0: "name=eth0,bridge=vmbr0,gw=192.168.1.1,hwaddr=BC:24:11:00:00:64,ip=192.168.1.74/24,type=veth", onboot: 1, ostype: "debian", rootfs: "local-lvm:vm-100-disk-0,size=2G", swap: 128, unprivileged: 1 });
+    guest("108", "lxc", { arch: "amd64", cores: 1, hostname: "vitrine-web", memory: 512, net0: "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:3B:52:C1,ip=dhcp,type=veth", onboot: 1, ostype: "debian", rootfs: "local-lvm:vm-108-disk-0,size=4G", swap: 256, unprivileged: 1 });
+    guest("109", "lxc", known["109"]!, {
+      parent: "nouvelle-base",
+      snapshots: [
+        { name: "avant-sso", snaptime: now() - 64 * day, description: "Avant la connexion unique" },
+        { name: "essai-php", snaptime: now() - 40 * day, description: "", parent: "avant-sso" },
+        { name: "nouvelle-base", snaptime: now() - 21 * day, description: "Base de données migrée\nAvec les fichiers privés", parent: "avant-sso" },
+      ],
+    });
+    guest("110", "qemu", known["110"]!);
+    const backup = (vmid: number, kind: string, age: number, size: number, more: Partial<File> = {}): File => {
+      const ctime = now() - age * day, [date = "", time = ""] = new Date(ctime * 1000).toISOString().split("T");
+      return { volid: `local:backup/vzdump-${kind}-${vmid}-${date.replaceAll("-", "_")}-${time.slice(0, 8).replaceAll(":", "_")}.tar.zst`, content: "backup", format: "tar.zst", size, ctime, vmid, ...more };
+    };
+    this.#files = [
+      backup(109, "lxc", 64, 17.3e9, { notes: "labo-intranet-dev" }), backup(109, "lxc", 9, 17.9e9, { notes: "Avant la mise à jour", protected: 1 }), backup(120, "lxc", 55, 2e9, { notes: "labo-jenkins avant retrait" }),
+      { volid: "local:iso/debian-13.6.0-amd64-netinst.iso", content: "iso", format: "iso", size: 7.9e8, ctime: now() - 30 * day }, { volid: "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst", content: "vztmpl", format: "tzst", size: 1.3e8, ctime: now() - 3 * day },
+      { volid: "local:snippets/home-lab-110-user.yaml", content: "snippets", format: "snippet", size: 2648, ctime: now() - 115 * day },
+      ...[["100", 2], ["108", 4], ["109", 32]].map(([id, size]): File => ({ volid: `local-lvm:vm-${id}-disk-0`, content: "rootdir", format: "raw", size: Number(size) * GiB, ctime: now() - 90 * day, vmid: Number(id) })),
+      { volid: "local-lvm:vm-110-disk-1", content: "images", format: "raw", size: 80 * GiB, ctime: now() - 115 * day, vmid: 110 },
+    ];
+    const past = (age: number, type: string, id: string, lasted: number, status = "OK", log = ["TASK OK"]) => this.#tasks.push({ upid: `UPID:aris:0000${this.#rank}:000:${(now() - age).toString(16)}:${type}:${id}:root@pam:`, type, id, starttime: now() - age, endtime: now() - age + lasted, status, user: "root@pam", log: this.#rank++ >= 0 ? log : log });
+    past(31_000, "vzstart", "109", 10);
+    past(2 * day, "vzdump", "109", 412, "job errors", ["INFO: starting new backup job: vzdump 109 --storage local --mode snapshot", "INFO: Starting Backup of VM 109 (lxc)", "ERROR: Backup of VM 109 failed - no space left on device", "INFO: Backup job finished with errors", "TASK ERROR: job errors"]);
+    for (const age of [4, 5, 6]) past(age * day, "vzsnapshot", "109", 2);
+    past(9 * day, "vzdump", "109", 388, "OK", ["INFO: starting new backup job: vzdump 109 --storage local --mode snapshot", "INFO: Starting Backup of VM 109 (lxc)", "INFO: creating vzdump archive", "INFO: archive file size: 16.67GB", "INFO: Finished Backup of VM 109 (00:06:28)", "INFO: Backup job finished successfully", "TASK OK"]);
+    past(10 * day, "vncproxy", "110", 340);
+  }
+
+  /** @returns nothing for what it does not know */
+  answer(method: string, path: string, asked: URLSearchParams): unknown {
+    const machine = path.match(/^\/nodes\/aris\/(?:lxc|qemu)\/(\d+)(?:\/(.+))?$/), guest = this.#guests.get(machine?.[1] ?? "");
+    if (machine && guest) return this.#ofGuest(method, machine[1]!, guest, machine[2] ?? "", asked);
+    const task = path.match(/^\/nodes\/aris\/tasks\/([^/]+)(?:\/(.+))?$/);
+    if (task) return this.#ofTask(method, this.#tasks.find(({ upid }) => upid === task[1]), task[2]);
+    const content = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/content(?:\/(.+))?$/);
+    if (content) return this.#ofStorage(method, content[1]!, content[2], asked);
+    switch (path) {
+      case "/nodes": return [{ node: "aris" }];
+      case "/pools": return [];
+      case "/cluster/nextid": return "101";
+      case "/cluster/resources": return this.#resources;
+      case "/cluster/tasks": return this.#tasks.toSorted((a, b) => b.starttime - a.starttime);
+      case "/cluster/backup-info/not-backed-up": return [100, 108, 109, 110].map(vmid => ({ vmid }));
+      case "/nodes/aris/status": return recorded("host");
+      case "/nodes/aris/tasks": return this.#tasks.filter(({ id }) => !asked.has("vmid") || id === asked.get("vmid"));
+      case "/nodes/aris/rrddata": return invented(asked.get("timeframe") ?? "hour", 0.0182, 9.2e9, 16_537_030_656);
+      case "/nodes/aris/network": return [{ iface: "vmbr0", type: "bridge", cidr: "192.168.1.125/24" }, { iface: "vmbr1", type: "bridge", comments: "Labo réseau\n" }];
+      case "/nodes/aris/capabilities/qemu/cpu": return ["host", "kvm64", "max", "qemu64", "x86-64-v2-AES", "x86-64-v3", "EPYC", "Skylake-Client"].map(name => ({ name }));
+      case "/nodes/aris/capabilities/qemu/machines": return ["9.2", "9.0", "8.1"].flatMap(version => ["q35", "i440fx"].map(kind => ({ id: `pc-${kind}-${version}`, version })));
+      case "/nodes/aris/hardware/pci": return [{ id: "0000:00:02.0", vendor_name: "Intel Corporation", device_name: "UHD Graphics 630" }, { id: "0000:00:1f.6", vendor_name: "Intel Corporation", device_name: "Ethernet Connection" }];
+      case "/nodes/aris/hardware/usb": return [{ vendid: "1a86", prodid: "7523", class: 0, manufacturer: "QinHeng", product: "USB Serial" }];
+      case "/nodes/aris/vzdump/extractconfig": return Object.entries(this.#guests.get("109")!.config).map(([name, value]) => `${name}: ${value}`).join("\n");
+      case "/nodes/aris/vzdump": return this.#begin("vzdump", asked.get("vmid") ?? "", ["INFO: starting new backup job", "INFO:  34% (11.0 GiB of 32.0 GiB) in 21s, read: 512.0 MiB/s, write: 180.1 MiB/s"]);
+      default: return path.startsWith("/cluster/mapping/") ? [] : undefined;
+    }
+  }
+
+  #begin(type: string, id: string, log = ["TASK OK"], lasts = 1): string {
+    const upid = `UPID:aris:0000${this.#rank}:0000:${now().toString(16)}${this.#rank++}:${type}:${id}:root@pam:`, entry: Entry = { upid, type, id, starttime: now(), user: "root@pam!trame", log };
+    this.#tasks.push(entry);
+    setTimeout(() => Object.assign(entry, { endtime: now(), status: "OK", log: [...log, "TASK OK"] }), lasts * 1000).unref();
+    return upid;
+  }
+
+  #ofTask(method: string, entry: Entry | undefined, part: string | undefined): unknown {
+    if (!entry) return undefined;
+    if (method === "DELETE") return Object.assign(entry, { endtime: now(), status: "unexpected status" }) && null;
+    if (part === "log") return entry.log.map((t, n) => ({ n: n + 1, t }));
+    return entry.endtime ? { status: "stopped", exitstatus: entry.status } : { status: "running" };
+  }
+
+  #ofStorage(method: string, storage: string, volume: string | undefined, asked: URLSearchParams): unknown {
+    const own = this.#files.filter(({ volid }) => volid.startsWith(`${storage}:`));
+    if (!volume) return own.filter(({ content, vmid }) => (!asked.has("content") || content === asked.get("content")) && (!asked.has("vmid") || String(vmid) === asked.get("vmid")));
+    const file = own.find(({ volid }) => volid === volume);
+    if (method === "DELETE") this.#files = this.#files.filter(other => other !== file);
+    if (method === "PUT" && file) Object.assign(file, asked.has("notes") ? { notes: asked.get("notes") } : {}, asked.has("protected") ? { protected: Number(asked.get("protected")) } : {});
+    return method === "GET" ? file : null;
+  }
+
+  #ofGuest(method: string, id: string, guest: Guest, part: string, asked: URLSearchParams): unknown {
+    const family = guest.kind === "lxc" ? "vz" : "qm", mac = guest.config.net0?.match(/([0-9A-F]{2}:){5}[0-9A-F]{2}/)?.[0]?.toLowerCase() ?? "", address = { 100: "192.168.1.74", 108: "192.168.1.82", 109: "192.168.1.90", 110: "192.168.1.46" }[Number(id)] ?? "";
+    const snapshot = part.match(/^snapshot\/([^/]+)(?:\/(\w+))?$/), state = this.#resources.find(entry => String(entry.vmid) === id)!;
+    if (snapshot) {
+      const found = guest.snapshots.find(({ name }) => name === snapshot[1]);
+      if (snapshot[2] === "config") return method === "PUT" && found ? ((found.description = asked.get("description") ?? ""), null) : found;
+      if (snapshot[2] === "rollback") return (guest.parent = found?.name ?? ""), this.#begin(`${family}rollback`, id);
+      guest.snapshots = guest.snapshots.filter(other => other !== found);
+      return this.#begin(`${family}delsnapshot`, id);
+    }
+    if (part === "snapshot" && method === "POST") {
+      const name = asked.get("snapname") ?? "", parent = guest.parent;
+      guest.snapshots.push({ name, snaptime: now(), description: asked.get("description") ?? "", ...(parent ? { parent } : {}), vmstate: asked.get("vmstate") === "1" ? 1 : 0 });
+      guest.parent = name;
+      return this.#begin(`${family}snapshot`, id);
+    }
+    if (part.startsWith("status/") && method === "POST") {
+      const action = part.slice(7), isOff = ["shutdown", "stop"].includes(action);
+      setTimeout(() => Object.assign(state, { status: isOff ? "stopped" : action === "suspend" ? "paused" : "running", uptime: isOff ? 0 : 4 }), 900).unref();
+      return this.#begin(`${family}${action}`, id);
+    }
+    if (part === "config" && method !== "GET") {
+      for (const name of asked.get("delete")?.split(",") ?? []) delete guest.next[name];
+      for (const [name, value] of asked) if (!["delete", "digest", "background_delay", "revert"].includes(name)) guest.next[name] = value;
+      const atOnce = new Set(["description", "tags", "onboot", "startup", "protection", "name", "hostname"]);
+      for (const name of new Set([...Object.keys(guest.next), ...Object.keys(guest.config)])) if (atOnce.has(name) || state.status !== "running") guest.next[name] === undefined ? delete guest.config[name] : (guest.config[name] = guest.next[name]!);
+      return null;
+    }
+    switch (part) {
+      case "config": return guest.next;
+      case "pending": return [...new Set([...Object.keys(guest.config), ...Object.keys(guest.next)])].map(key => ({ key, ...(guest.config[key] === undefined ? {} : { value: guest.config[key] }), ...(guest.next[key] === undefined ? { delete: 1 } : guest.next[key] === guest.config[key] ? {} : { pending: guest.next[key] }) })).concat({ key: "digest", value: "0" } as never, ...(guest.parent ? [{ key: "parent", value: guest.parent } as never] : []));
+      case "snapshot": return [...guest.snapshots, { name: "current", description: "You are here!", ...(guest.parent ? { parent: guest.parent } : {}) }];
+      case "rrddata": return invented(asked.get("timeframe") ?? "hour", 0.05, Number(state.mem), Number(state.maxmem));
+      case "interfaces": return [{ "hardware-address": mac, "ip-addresses": [{ "ip-address": address }] }];
+      case "agent/network-get-interfaces": return { result: [{ "hardware-address": mac, "ip-addresses": [{ "ip-address": address }] }] };
+      case "agent/get-osinfo": return { result: { "pretty-name": "Debian GNU/Linux 13 (trixie)", "kernel-release": "6.12.48-amd64" } };
+      case "agent/get-fsinfo": return { result: [{ mountpoint: "/", type: "ext4", "used-bytes": 21.4e9, "total-bytes": 84e9 }, { mountpoint: "/boot/efi", type: "vfat", "used-bytes": 9e6, "total-bytes": 1.3e8 }] };
+      case "agent/get-users": return { result: [] };
+      case "status/current": return { ...state, swap: 4.2e7, maxswap: 5.3e8 };
+      case "monitor": return "VM status: running\r\n";
+      case "": return method === "DELETE" ? this.#begin(`${family}destroy`, id) : [];
+      case "cloudinit": return null;
+      default: return method === "GET" ? undefined : this.#begin(`${family}${part.replace(/\W/g, "")}`, id);
+    }
+  }
+}
+
+/** Not measured anywhere: it only has the look of a quiet machine. */
+function invented(timeframe: string, processor: number, memory: number, total: number): unknown[] {
+  const step = { hour: 60, day: 1800, week: 10_800, month: 43_200 }[timeframe] ?? 604_800, end = Math.floor(now() / step) * step;
+  return Array.from({ length: 70 }, (_, index) => {
+    const wave = Math.sin(index / 4) * 0.0012 + Math.sin(index / 1.7) * 0.0008, burst = index === 58 ? 0.017 : index === 41 ? 0.005 : 0, used = memory * (1 + Math.sin(index / 9) * 0.016);
+    return { time: end - (69 - index) * step, cpu: processor + wave + burst, maxcpu: 12, memused: used, memtotal: total, mem: used, maxmem: total, netin: 7400 + wave * 9e5 + burst * 2e5, netout: 3300 + wave * 5e5, diskread: 900 + burst * 4e6, diskwrite: 21_000 + wave * 4e6 };
+  });
+}

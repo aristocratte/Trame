@@ -1,2 +1,2 @@
-/** The display of a virtual machine, as Proxmox writes it: `std`, `serial0`, `qxl2`… */
-export const hasSpice = (display: string): boolean => /^(qxl\d?|virtio|virtio-gl|none)$/.test(display) && display.startsWith("qxl");
+/** `qxl`, or `qxl2` to `qxl4` for several screens: the only displays that speak SPICE. */
+export const hasSpice = (display: string): boolean => /^qxl[2-4]?$/.test(display);
