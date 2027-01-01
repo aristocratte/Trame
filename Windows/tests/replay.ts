@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Scene } from "./scene.ts";
+import { Refused } from "./walls.ts";
 
 /** A Proxmox played on this computer, behind a certificate it has signed itself: real answers, and nobody's password. */
 export type Replay = { port: number; fingerprint: string; seen: { method: string; path: string; body: string }[]; tokens: Map<string, string>; close: () => Promise<void> };
@@ -36,7 +37,8 @@ export async function replay(port = 0): Promise<Replay> {
       if (!isIn) return answer.writeHead(401, "No ticket").end();
 
       const own = path.match(/^\/access\/users\/([^/]+)\/token(?:\/(.+))?$/);
-      if (own) {
+      // Those of the app itself: they open the door. The others are only for show.
+      if (own && (!own[2] || own[2].startsWith("trame"))) {
         const id = `${own[1]}!${own[2]}`;
         if (method === "GET") return give([...tokens.keys()].map(known => ({ tokenid: known.split("!")[1] })));
         if (method === "DELETE") {
@@ -46,8 +48,13 @@ export async function replay(port = 0): Promise<Replay> {
         tokens.set(id, crypto.randomUUID());
         return give({ "full-tokenid": id, value: tokens.get(id) });
       }
-      const answers = scene.answer(method, path, method === "GET" ? url.searchParams : new URLSearchParams(body || url.search));
-      return answers === undefined ? refuse(501, `Method '${method} ${path}' not implemented`) : give(answers);
+      try {
+        const answers = scene.answer(method, path, method === "GET" ? url.searchParams : new URLSearchParams(body || url.search));
+        return answers === undefined ? refuse(501, `Method '${method} ${path}' not implemented`) : give(answers);
+      } catch (error) {
+        if (error instanceof Refused) return refuse(500, error.message);
+        throw error;
+      }
     });
   });
   await new Promise<void>(resolve => server.listen(port, "127.0.0.1", resolve));

@@ -1,4 +1,6 @@
+import { People } from "./people.ts";
 import { recorded } from "./recorded.ts";
+import { Walls } from "./walls.ts";
 
 type Options = Record<string, string>;
 type Snapshot = { name: string; snaptime: number; description: string; parent?: string; vmstate?: 0 | 1 };
@@ -14,6 +16,8 @@ export class Scene {
   readonly #resources = structuredClone(recorded("resources")) as Record<string, unknown>[];
   readonly #guests = new Map<string, Guest>();
   readonly #tasks: Entry[] = [];
+  readonly #walls = new Walls();
+  readonly #people = new People();
   #files: File[];
   #rank = 0;
 
@@ -51,6 +55,9 @@ export class Scene {
 
   /** @returns nothing for what it does not know */
   answer(method: string, path: string, asked: URLSearchParams): unknown {
+    const wall = path.match(/^(.+)\/firewall\/(.+)$/);
+    if (wall) return this.#walls.answer(method, wall[1]!, wall[2]!, asked);
+    if (path.startsWith("/access/")) return this.#people.answer(method, path.slice(8), asked);
     const machine = path.match(/^\/nodes\/aris\/(?:lxc|qemu)\/(\d+)(?:\/(.+))?$/), guest = this.#guests.get(machine?.[1] ?? "");
     if (machine && guest) return this.#ofGuest(method, machine[1]!, guest, machine[2] ?? "", asked);
     const task = path.match(/^\/nodes\/aris\/tasks\/([^/]+)(?:\/(.+))?$/);

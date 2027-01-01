@@ -6,10 +6,12 @@ import { Page } from "../shell/Page.tsx";
 import type { Subject } from "../shell/place.ts";
 import { TaskBrowser } from "../tasks/TaskBrowser.tsx";
 import { updated } from "../tasks/task.ts";
+import { AccessPage } from "./access/AccessPage.tsx";
 import { BackupsPage } from "./backups/BackupsPage.tsx";
 import { ChangesBar } from "./ChangesBar.tsx";
 import { MachineContext, useMachine, useMachineOf } from "./context.ts";
 import { failureOf, valueOf } from "./file.ts";
+import { FirewallPage } from "./firewall/FirewallPage.tsx";
 import { HardwarePage } from "./hardware/HardwarePage.tsx";
 import { titleOf } from "./jobs.ts";
 import { MachineHeader } from "./MachineHeader.tsx";
@@ -56,6 +58,8 @@ function Part({ tab, task }: { tab: MachineTab; task: string | undefined }) {
     case "options": return <OptionsPage />;
     case "snapshots": return <SnapshotsPage />;
     case "backups": return <BackupsPage />;
+    case "firewall": return <FirewallPage />;
+    case "access": return <AccessPage />;
     case "tasks": return <MachineTasks opened={task} />;
     default: return null;
   }
