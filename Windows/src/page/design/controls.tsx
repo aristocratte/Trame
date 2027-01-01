@@ -37,7 +37,7 @@ export const Paragraph = ({ label, value, set, isRefused = false, isCode, ...res
 
 const written = (value: number | null) => (value === null ? "" : value.toLocaleString("fr-FR", { useGrouping: false, maximumFractionDigits: 6 }));
 
-type NumberProps = { label: string; value: number | null; set: (value: number | null) => void; unit?: string; min?: number; max?: number; isWhole?: boolean; placeholder?: string; canBeEmpty?: boolean; width?: number; disabled?: boolean; autoFocus?: boolean };
+type NumberProps = { label: string; value: number | null; set: (value: number | null) => void; unit?: string; min?: number; max?: number; isWhole?: boolean; placeholder?: string; canBeEmpty?: boolean; width?: number | "100%"; disabled?: boolean; autoFocus?: boolean };
 
 /** A number and its unit. Every digit counts at once. One that is not allowed turns the field red and changes nothing. */
 export function NumberField({ label, value, set, unit, min = 0, max = 1e9, isWhole = true, placeholder = "", canBeEmpty = true, width = 118, ...rest }: NumberProps) {

@@ -1,0 +1,544 @@
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* How much of its host a machine gets: the figure, and the bar it is taken from. */
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  & > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--secondary);
+  }
+
+  & > span:last-child {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.amount {
+  field-sizing: content;
+  min-width: 40px;
+  height: 42px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent);
+  transition: background-color var(--hover);
+
+  &:hover {
+    background: var(--control);
+  }
+
+  &:focus {
+    outline: none;
+    background: var(--control);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 2px var(--danger);
+  }
+}
+
+.small {
+  field-sizing: content;
+  min-width: 60px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--control);
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent);
+
+  &:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+}
+
+.share {
+  position: relative;
+  height: 69px;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &:focus-visible {
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+
+  & > div {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  & > i {
+    position: absolute;
+    top: 50%;
+    width: 5px;
+    height: 42px;
+    border-radius: 3px;
+    translate: -50% -50%;
+    background: var(--ink);
+  }
+
+  & > i.guarantee {
+    width: 3.5px;
+    height: 26px;
+  }
+}
+
+.strokes {
+  background: repeating-linear-gradient(135deg, var(--ink-of) 0 var(--thick, 1px), transparent var(--thick, 1px) 5px);
+}
+
+.own {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--on-accent);
+  --thick: 2px;
+  background:
+    linear-gradient(var(--ink-of), var(--ink-of)) 0 / var(--held) 100% no-repeat,
+    repeating-linear-gradient(135deg, var(--ink-of) 0 2px, color-mix(in oklab, var(--ink-of) 18%, var(--block)) 2px 5px);
+
+  & span {
+    padding: 0 14px;
+  }
+}
+
+.neighbour {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--secondary);
+  background: var(--control);
+
+  & span {
+    padding: 0 8px;
+  }
+}
+
+.scale {
+  position: absolute;
+  inset: 49px 0 0;
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+
+  & > span {
+    position: absolute;
+    top: 0;
+    padding-top: 7px;
+    white-space: nowrap;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 5px;
+      background: var(--track);
+    }
+
+    translate: -50% 0;
+  }
+
+  & > span:first-child {
+    translate: 0 0;
+
+    &::before {
+      left: 0;
+    }
+  }
+
+  & > span.end {
+    translate: -100% 0;
+
+    &::before {
+      left: auto;
+      right: 0;
+    }
+  }
+}
+
+.aside {
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* One cell for each thread. */
+.threads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(42px, 82px));
+  gap: 6px;
+  touch-action: none;
+
+  & button {
+    height: 32px;
+    border-radius: 7px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+    background: var(--control);
+    transition: background-color var(--hover), color var(--hover);
+
+    &[aria-pressed="true"] {
+      font-weight: 500;
+      color: var(--on-accent);
+      background: var(--accent);
+    }
+  }
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding-left: 42px;
+
+  & b {
+    font-weight: 500;
+  }
+
+  & code {
+    font-family: "Cascadia Mono", "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    color: var(--secondary);
+  }
+
+  & > :nth-last-child(2) {
+    margin-left: auto;
+  }
+}
+
+.models {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  padding: 10px;
+
+  & > div:last-child {
+    max-height: 340px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--track) transparent;
+  }
+
+  & h3 {
+    padding: 8px 8px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--secondary);
+  }
+
+  & > div > button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+
+    &:hover {
+      background: var(--control);
+    }
+
+    & > span:last-child {
+      margin-left: auto;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & svg {
+      color: var(--accent);
+    }
+  }
+}
+
+/* Something plugged into a machine, on one line. Once taken away it stays there, struck out, until that is applied. */
+.part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  transition: background-color 0.6s;
+
+  & > span:nth-child(2) {
+    flex: 1;
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    & b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    & small {
+      font-size: 12px;
+      color: var(--secondary);
+      white-space: pre;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &[data-leaving="true"] b > span {
+    color: var(--secondary);
+    text-decoration: line-through;
+  }
+
+  & > em {
+    font-style: normal;
+    color: var(--secondary);
+  }
+
+  & > em[data-lossy="true"] {
+    color: var(--danger);
+  }
+}
+
+.commands {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  /* So that sizes stand under one another, whatever can be done to each disk. */
+  min-width: 156px;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  & > canvas {
+    width: 112px;
+  }
+}
+
+.address {
+  width: 168px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+
+  & b {
+    font-weight: 500;
+    user-select: text;
+  }
+
+  & small {
+    font-size: 12px;
+    color: var(--secondary);
+  }
+}
+
+.wall {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--secondary);
+}
+
+@container (width < 760px) {
+  .hardware {
+    display: none;
+  }
+}
+
+.cards {
+  container-type: inline-size;
+}
+
+/* One of a list where each deserves a line: an image, a machine, a device of the server. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+
+  & button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--control);
+    box-shadow: inset 0 0 0 2px transparent;
+    transition: box-shadow var(--state), background-color var(--hover);
+
+    &:hover {
+      background: var(--control-hover);
+    }
+
+    & svg {
+      flex: none;
+      color: var(--muted);
+    }
+
+    &[aria-checked="true"] {
+      box-shadow: inset 0 0 0 2px var(--accent);
+
+      & svg {
+        color: var(--accent);
+      }
+    }
+
+    & b {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & span {
+      flex: none;
+      margin-left: auto;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+/* What there is, what is added, and what is left. The handle is the size. */
+.sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--secondary);
+
+    & > :last-child {
+      margin-left: auto;
+    }
+  }
+
+  & > div:last-child {
+    position: relative;
+    height: 30px;
+    cursor: ew-resize;
+    touch-action: none;
+
+    & > i {
+      position: absolute;
+      top: 0;
+      width: 5px;
+      height: 30px;
+      border-radius: 3px;
+      translate: -50% 0;
+      background: var(--ink);
+      box-shadow: 0 0 0 3px var(--block);
+    }
+  }
+}
+
+.toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 28px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.three {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+
+  & > span {
+    font-size: 12px;
+    color: var(--secondary);
+  }
+
+  & > b {
+    font-weight: 400;
+    padding-right: 8px;
+  }
+}
+
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100% - 28px);
+
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.slot {
+  display: flex;
+  gap: 8px;
+}

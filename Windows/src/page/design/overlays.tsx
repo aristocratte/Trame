@@ -51,7 +51,7 @@ export function Anchored({ children }: { children: (anchor: string, style: CSSPr
   return children(anchor, { anchorName: anchor } as CSSProperties);
 }
 
-export type MenuItem = { title: string; icon?: LucideIcon; shortcut?: string | undefined; isOff?: boolean | undefined; isDangerous?: boolean; choose: () => void };
+export type MenuItem = { title: string; icon?: LucideIcon; shortcut?: string | undefined; isOff?: boolean | undefined; /** Why it cannot be chosen now. */ help?: string | undefined; isDangerous?: boolean; choose: () => void };
 
 /** The usual « … ». */
 export function MoreMenu({ label, families, isFilled = true, icon = MoreHorizontal }: { label: string; families: MenuItem[][]; isFilled?: boolean; icon?: LucideIcon }) {
@@ -77,8 +77,8 @@ export function NativeMenu({ id, anchor, families, fromLeft }: { id: string; anc
     <div id={id} popover="auto" role="menu" className={`${styles.popover} ${styles.menu} ${fromLeft ? styles.fromLeft : ""}`} style={{ positionAnchor: anchor } as CSSProperties} onKeyDown={move}>
       {families.filter(family => family.length).map((family, rank) => (
         <div key={rank}>
-          {family.map(({ title, icon: Icon, shortcut, isOff, isDangerous, choose }) => (
-            <button key={title} type="button" role="menuitem" disabled={isOff} className={isDangerous ? styles.danger : ""} onClick={event => { event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); choose(); }}>
+          {family.map(({ title, icon: Icon, shortcut, isOff, help, isDangerous, choose }) => (
+            <button key={title} type="button" role="menuitem" disabled={isOff} title={help} className={isDangerous ? styles.danger : ""} onClick={event => { event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); choose(); }}>
               {Icon && <Icon size={15} strokeWidth={1.9} aria-hidden />}
               {title}
               {shortcut && <kbd>{shortcut}</kbd>}
