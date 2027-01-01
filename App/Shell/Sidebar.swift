@@ -62,7 +62,7 @@ struct Sidebar: View {
         }
         NavigationGroup(title: "Stockages", isOpen: $showsStorages) {
             ForEach(snapshot.storages) { storage in
-                row(.storage(storage.id), storage.name, "internaldrive", detail: storage.usage.map { Amount.percent($0.fraction) } ?? session.silence(of: storage).text)
+                row(.storage(storage.id), snapshot.title(of: storage), "internaldrive", detail: storage.usage.map { Amount.percent($0.fraction) } ?? session.silence(of: storage).text)
             }
         } accessory: {
             if let addStorage { GroupAddButton(title: "Ajouter un stockage") { addStorage() } }

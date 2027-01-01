@@ -32,7 +32,7 @@ nonisolated struct PrivilegeWords {
         Self("VM.Config.CDROM", "changer le CD"), Self("VM.Config.Cloudinit", "régler cloud-init"),
         Self("VM.Config.CPU", "régler le processeur", .configure), Self("VM.Config.Memory", "régler la mémoire", .configure), Self("VM.Config.Disk", "régler les disques", .configure),
         Self("VM.Config.Network", "régler le réseau", .configure), Self("VM.Config.HWType", "changer le matériel émulé", .configure), Self("VM.Config.Options", "régler les options", .configure),
-        Self("VM.Monitor", "utiliser le moniteur de QEMU"), Self("VM.GuestAgent.Audit", "interroger l’agent invité"), Self("VM.GuestAgent.FileRead", "lire des fichiers par l’agent"),
+        Self("VM.Monitor", "utiliser le moniteur de QEMU"), Self("VM.GuestAgent.Audit", "interroger l’agent invité", .see), Self("VM.GuestAgent.FileRead", "lire des fichiers par l’agent"),
         Self("VM.GuestAgent.FileWrite", "écrire des fichiers par l’agent"), Self("VM.GuestAgent.FileSystemMgmt", "figer les disques par l’agent"),
         Self("VM.GuestAgent.Unrestricted", "lancer des commandes par l’agent"), Self("VM.Audit", "voir son état et ses réglages", .see),
         Self("Datastore.AllocateSpace", "y mettre des disques et des sauvegardes", .use), Self("Datastore.AllocateTemplate", "y mettre des images et des modèles", .use),

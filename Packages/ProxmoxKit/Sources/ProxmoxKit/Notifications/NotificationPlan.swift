@@ -106,7 +106,9 @@ extension NotificationRule {
     fileprivate var moments: [NotificationOccurrence.Moment] {
         conditions.flatMap { condition -> [NotificationOccurrence.Moment] in
             guard case .hours(let text) = condition, let hours = NotificationHours(text) else { return [] }
-            return Weekday.allCases.flatMap { day in [hours.start.minutes - 1, hours.start.minutes, hours.end.minutes, hours.end.minutes + 1].map { .init(day: day, minutes: $0) } }
+            // A day has no minute before its first one, nor after its last.
+            let minutes = [hours.start.minutes - 1, hours.start.minutes, hours.end.minutes, hours.end.minutes + 1].filter((0..<1_440).contains)
+            return Weekday.allCases.flatMap { day in minutes.map { .init(day: day, minutes: $0) } }
         }
     }
 }

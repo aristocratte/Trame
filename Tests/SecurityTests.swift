@@ -160,6 +160,11 @@ struct FirewallReachTests {
     @Test func `what is let in by default is said by what is not`() {
         #expect(Passage(.incoming, of: firewall([], policy: "ACCEPT")).summary(naming: 3) == "Tout")
         #expect(Passage(.incoming, of: firewall([FirewallRule(action: "REJECT", macro: "SMB")], policy: "ACCEPT")).summary(naming: 3) == "Tout sauf SMB")
+        // All that goes somewhere goes by the name of that place.
+        var games = firewall([FirewallRule(direction: .outgoing, action: "REJECT", destination: "+guest/jeux")])
+        #expect(Passage(.outgoing, of: games).summary(naming: 3) == "Tout sauf jeux")
+        games.rules[0].transport = "tcp"
+        #expect(Passage(.outgoing, of: games).summary(naming: 3) == "Tout sauf TCP")
         #expect(Passage(.incoming, of: firewall([])).summary(naming: 3) == "Rien")
         #expect(Passage(.outgoing, of: firewall([])).summary(naming: 3) == "Tout")
     }

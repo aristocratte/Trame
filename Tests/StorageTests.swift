@@ -17,6 +17,14 @@ struct StorageTests {
         return nas
     }
 
+    @Test func `storages of the same name are told apart once there are several hosts`() async throws {
+        let local = try await storage("local")
+        let alone = try #require(session.snapshot)
+        #expect(alone.title(of: local) == "local")
+        let both = ClusterSnapshot(nodes: alone.nodes + alone.nodes, machines: [], storages: [local])
+        #expect(both.title(of: local) == "local sur \(local.node)")
+    }
+
     private func wait(_ condition: () -> Bool) async throws {
         for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         try #require(condition())

@@ -28,6 +28,7 @@ import { machineIcon } from "../words/machines.ts";
 import { familiesOf, familyOf } from "./families.ts";
 import { PruneSheet } from "./PruneSheet.tsx";
 import { StorageSheet } from "./StorageSheet.tsx";
+import { storageTitle } from "../words/storages.ts";
 import styles from "./storages.module.css";
 
 type Opened = { is: "installer" | "prune" } | { is: "catalogue"; stock: Stock } | { is: "restore"; backup: Volume; machine: Machine } | { is: "settings"; definition: Definition };
@@ -63,7 +64,7 @@ export function StoragePage({ session, known, cluster, storage, open }: { sessio
     <Page
       part={storage.id}
       header={
-        <PageHeader tile={<IconTile icon={HardDrive} side={42} />} title={name} state={usage ? undefined : { text: "Absent", tint: "var(--muted)" }} facts={usage ? [`${amountOf(usage.used, usage.total)} utilisés`, `${amount(free(usage))} libres`] : []}>
+        <PageHeader tile={<IconTile icon={HardDrive} side={42} />} title={storageTitle(storage, cluster)} state={usage ? undefined : { text: "Absent", tint: "var(--muted)" }} facts={usage ? [`${amountOf(usage.used, usage.total)} utilisés`, `${amount(free(usage))} libres`] : []}>
           <Anchored>
             {(anchor, hook) => (
               <>

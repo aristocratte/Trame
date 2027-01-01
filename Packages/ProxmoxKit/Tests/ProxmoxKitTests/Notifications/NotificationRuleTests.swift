@@ -51,6 +51,7 @@ struct NotificationRuleTests {
         var night = day
         night.isInverted = true
         #expect(plan(day, night).audience(of: .failedBackup, on: ["aris"]) == .always)
+        #expect(plan(rule(.hours("0:00-23:59"))).audience(of: .failedBackup, on: ["aris"]) == .always)
         #expect(plan(rule(.field("hostname", .among(["aris"])))).audience(of: .updates, on: ["aris", "bis"]) == .sometimes)
         #expect(plan(rule(.field("job-id", .among(["backup-1"])))).audience(of: .doneBackup, on: ["aris"]) == .nobody)
     }

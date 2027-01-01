@@ -9,13 +9,13 @@ nonisolated struct PackageWords {
 
     /// What is reached from outside or keeps secrets comes first, then what the server is made of.
     private static let known: [(package: String, title: String, symbol: String)] = [
-        ("proxmox-kernel-", "Noyau Linux", "cpu"), ("pve-kernel-", "Noyau Linux", "cpu"), ("openssh-server", "SSH", "terminal"), ("libssl3", "OpenSSL", "lock"),
+        ("proxmox-kernel-", "Noyau Linux", "cpu"), ("pve-kernel-", "Noyau Linux", "cpu"), ("openssh-server", "SSH", "terminal"), ("libssl3", "OpenSSL", "lock"), ("libssl3t64", "OpenSSL", "lock"),
         ("pve-manager", "Proxmox VE", "server.rack"), ("pve-qemu-kvm", "QEMU, pour les VM", "desktopcomputer"), ("lxc-pve", "LXC, pour les conteneurs", "shippingbox"),
         ("libpve-access-control", "Comptes de Proxmox", "person.2"), ("tailscale", "Tailscale", "network"), ("cloudflared", "Tunnel Cloudflare", "network"),
-        ("libc6", "Bibliothèque C", "books.vertical"), ("libgnutls30", "GnuTLS", "lock"), ("systemd", "systemd", "gearshape.2"), ("sudo", "sudo", "person.badge.key"),
+        ("libc6", "Bibliothèque C", "books.vertical"), ("libgnutls30", "GnuTLS", "lock"), ("libgnutls30t64", "GnuTLS", "lock"), ("systemd", "systemd", "gearshape.2"), ("sudo", "sudo", "person.badge.key"),
         ("libpam-modules", "Ouverture de session", "person.badge.key"), ("login", "Comptes Linux", "person.badge.key"), ("bind9-host", "Outils DNS", "network"), ("libkrb5-3", "Kerberos", "lock"),
         ("smbclient", "Samba", "externaldrive.connected.to.line.below"), ("libssh2-1", "libssh2", "lock"), ("xz-utils", "XZ", "archivebox"), ("libexpat1", "Expat", "chevron.left.forwardslash.chevron.right"),
-        ("libxml2", "libxml2", "chevron.left.forwardslash.chevron.right"), ("perl", "Perl", "chevron.left.forwardslash.chevron.right"), ("python3.11", "Python", "chevron.left.forwardslash.chevron.right"),
+        ("libxml2", "libxml2", "chevron.left.forwardslash.chevron.right"), ("perl", "Perl", "chevron.left.forwardslash.chevron.right"), ("python3.11", "Python", "chevron.left.forwardslash.chevron.right"), ("python3.13", "Python", "chevron.left.forwardslash.chevron.right"),
         ("rsync", "rsync", "arrow.left.arrow.right"), ("wget", "wget", "arrow.down.to.line"), ("gpg", "GnuPG", "lock"), ("grub-efi-amd64", "GRUB, au démarrage", "power"),
         ("shim-signed", "Démarrage sécurisé", "power"), ("intel-microcode", "Microcode du processeur", "cpu"), ("amd64-microcode", "Microcode du processeur", "cpu"),
         ("pve-firmware", "Microprogrammes du matériel", "cpu"), ("zfsutils-linux", "ZFS", "internaldrive"), ("corosync", "Corosync, entre serveurs", "point.3.connected.trianglepath.dotted"),

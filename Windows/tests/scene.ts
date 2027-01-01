@@ -38,6 +38,7 @@ export class Scene {
   ];
   #pools = [{ poolid: "labo", comment: "Essais", vms: ["109"], storage: ["local"] }];
   #rank = 0;
+  readonly #others: string[] = [];
 
   constructor() {
     const known = recorded("configurations") as Record<string, object>, guest = (id: string, kind: Guest["kind"], config: object, more: Partial<Guest> = {}) => this.#guests.set(id, { kind, config: texts(config), next: texts(config), snapshots: [], ...more });
@@ -71,8 +72,19 @@ export class Scene {
     past(10 * day, "vncproxy", "110", 340);
   }
 
+  /** Another host in the same cluster, with storages of the same names. It answers as the first one does. */
+  join(node: string, more: { lacks?: string[] } = {}): void {
+    this.#others.push(node);
+    for (const own of structuredClone(this.#resources.filter(({ node }) => node === "aris"))) {
+      if (own.type === "node") this.#resources.push({ ...own, id: `node/${node}`, node, cpu: 0.21, mem: 4.1e9 });
+      if (own.type === "storage" && !more.lacks?.includes(String(own.storage))) this.#resources.push({ ...own, id: `storage/${node}/${own.storage}`, node });
+    }
+  }
+
   /** @returns nothing for what it does not know */
   answer(method: string, path: string, asked: URLSearchParams): unknown {
+    const other = path.match(/^\/nodes\/([^/]+)\//)?.[1];
+    if (other && this.#others.includes(other)) return this.answer(method, path.replace(`/nodes/${other}/`, "/nodes/aris/"), asked);
     const own = path.startsWith("/nodes/aris/") ? this.#hosts.answer(method, path.slice(12), asked) : undefined;
     if (own !== undefined) return own;
     const notice = path.startsWith("/cluster/") ? (this.notices.answer(method, path.slice(9), asked) ?? this.#hosts.system.ofCluster(method, path.slice(9), asked)) : undefined;
@@ -97,9 +109,9 @@ export class Scene {
     const act = path.match(/^\/nodes\/aris\/storage\/([^/]+)\/(prunebackups|download-url|upload)$/);
     if (act) return this.#onStorage(method, act[1]!, act[2]!, asked);
     switch (path) {
-      case "/nodes": return [{ node: "aris" }];
+      case "/nodes": return ["aris", ...this.#others].map(node => ({ node }));
       case "/pools": return this.#ofPools(method, asked);
-      case "/cluster/status": return [{ type: "node", name: "aris", ip: "192.168.1.125", online: 1, local: 1 }];
+      case "/cluster/status": return ["aris", ...this.#others].map((name, index) => ({ type: "node", name, ip: `192.168.1.${125 + index}`, online: 1, local: index ? 0 : 1 }));
       case "/cluster/jobs/schedule-analyze": {
         const event = readCalendar(asked.get("schedule") ?? "");
         if (!event) throw new Refused("invalid schedule");
@@ -269,6 +281,12 @@ export class Scene {
         return this.#begin(`${family}destroy`, id);
       }
       case "cloudinit": return null;
+      case "migrate": {
+        if (method === "GET") return { running: state.status === "running" ? 1 : 0, allowed_nodes: this.#others, not_allowed_nodes: {}, local_disks: [{ volid: "local-lvm:vm-110-disk-1", size: 80 * GiB }], local_resources: [] };
+        if (!this.#others.includes(asked.get("target") ?? "")) throw new Refused("no such cluster node");
+        state.node = asked.get("target");
+        return this.#begin(`${family}migrate`, id, ["starting migration", "volume 'local-lvm' copied", "migration finished successfully"]);
+      }
       default: return method === "GET" ? undefined : this.#begin(`${family}${part.replace(/\W/g, "")}`, id);
     }
   }

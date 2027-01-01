@@ -62,10 +62,10 @@ export function passageOf(direction: Direction, { options, rules }: Firewall, al
     if (!verdict) passage.accepted.push(`groupe ${rule.action}`);
     else if (isAboutEverything(rule)) return { ...passage, rest: verdict };
     else {
-      // « le ping » in a sentence, `ping` in a list.
+      // « le ping » and « tout TCP » in a sentence, `ping` and `TCP` in a list.
       const address = direction === "in" ? (rule.source ?? rule.dest) : (rule.dest ?? rule.source), isAboutPlace = !rule.macro && !rule.proto && address;
       // All that comes from somewhere, or goes there, goes by that name: « Tout sauf jeux ».
-      const subject = isAboutPlace ? spokenAddress(address) : subjectOf(rule).replace(/^(le|la) /, ""), list = verdict === "ACCEPT" ? passage.accepted : passage.blocked;
+      const subject = isAboutPlace ? spokenAddress(address) : subjectOf(rule).replace(/^(le|la|tout) /, ""), list = verdict === "ACCEPT" ? passage.accepted : passage.blocked;
       if (!list.includes(subject)) list.push(subject);
     }
   }

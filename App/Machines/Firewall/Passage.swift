@@ -39,11 +39,19 @@ nonisolated extension Passage {
                 rest = verdict
                 break
             }
-            // « le ping » in a sentence, `ping` in a list.
-            let subject = String(rule.subject.trimmingPrefix(#/(le|la) /#))
+            // « le ping » and « tout TCP » in a sentence, `ping` and `TCP` in a list.
+            let subject = rule.place(in: direction).map(AddressText.spoken) ?? String(rule.subject.trimmingPrefix(#/(le|la|tout) /#))
             if verdict == .accept, !accepted.contains(subject) { accepted.append(subject) }
             if verdict != .accept, !blocked.contains(subject) { blocked.append(subject) }
         }
+    }
+}
+
+nonisolated extension FirewallRule {
+    /// For a rule about all that comes from somewhere, or goes there: it goes by that name, « Tout sauf jeux ».
+    fileprivate func place(in direction: Direction) -> String? {
+        guard macro == nil, transport == nil else { return nil }
+        return direction == .incoming ? source ?? destination : destination ?? source
     }
 }
 

@@ -37,7 +37,7 @@ struct StoragePage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: storage.name, state: storage.usage == nil ? session.silence(of: storage) : nil, facts: facts) {
+            PageHeader(title: snapshot.title(of: storage), state: storage.usage == nil ? session.silence(of: storage) : nil, facts: facts) {
                 IconTile(symbol: "internaldrive", side: 42)
             } commands: {
                 if storage.takesFiles { addMenu }

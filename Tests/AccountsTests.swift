@@ -32,6 +32,12 @@ struct AccountsTests {
         #expect(RoleMeaning(try #require(Self.roles.first { $0.name == name }), among: Self.roles, at: AccessPlace(path)).title == title)
     }
 
+    /// Proxmox 9 lets an auditor ask the agent of a machine too.
+    @Test func `asking the agent is one more way to see`() {
+        let auditor = AccessRole(name: "PVEAuditor", privileges: ["VM.Audit", "VM.GuestAgent.Audit"])
+        #expect(RoleMeaning(auditor, among: Self.roles + [auditor], at: AccessPlace("/vms")).title == "Voir")
+    }
+
     @Test func `what a role allows on several things is said once for each verb`() throws {
         func detail(_ name: String) throws -> String { RoleMeaning(try #require(Self.roles.first { $0.name == name }), among: Self.roles, at: .server).detail }
         #expect(try detail("Sauvegardes") == "Utiliser les machines et les stockages")

@@ -11,6 +11,7 @@ import { sorted } from "../src/page/overview/order.ts";
 import { type Cluster, readCluster } from "../src/page/proxmox/cluster.ts";
 import type { Sample } from "../src/page/proxmox/history.ts";
 import type { Task } from "../src/page/proxmox/tasks.ts";
+import { storageTitle } from "../src/page/words/storages.ts";
 import { recorded } from "./recorded.ts";
 
 const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, " ");
@@ -107,4 +108,9 @@ describe("history", () => {
     const heights = [...path.matchAll(/,(-?[\d.]+)/g)].map(match => Number(match[1]));
     assert.ok(Math.min(...heights) >= 0 && Math.max(...heights) <= 10, path);
   });
+});
+
+test("storages of the same name are told apart once there are several hosts", () => {
+  const cluster = readCluster(recorded("resources")), local = cluster.storages.find(({ name }) => name === "local")!, both: Cluster = { ...cluster, nodes: [...cluster.nodes, { id: "bis", load: undefined }] };
+  assert.deepEqual([storageTitle(local, cluster), storageTitle(local, both), storageTitle({ ...local, isShared: true }, both)], ["local", "local sur aris", "local"]);
 });

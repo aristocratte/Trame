@@ -11,6 +11,7 @@ import { ServerMenu } from "../servers/ServerMenu.tsx";
 import type { Session } from "../servers/session.ts";
 import { remembered, useStore } from "../store.ts";
 import { machineIcon, standing } from "../words/machines.ts";
+import { storageTitle } from "../words/storages.ts";
 import { rowOf, sections, type Subject } from "./place.ts";
 import { sectionWords } from "./sections.ts";
 import { addStorage } from "../storages/adding.ts";
@@ -40,7 +41,7 @@ export function Sidebar({ session, subject, open }: Props) {
               {[...cluster.machines.filter(({ id }) => !makings.some(({ number }) => number === id)).map(machine => ({ id: machine.id, row: <MachineRows key={machine.id} session={session} cluster={cluster} machine={machine} subject={subject} open={open} /> })), ...makings.map(making => ({ id: making.number, row: <MakingRow key={making.number} making={making} subject={subject} open={open} /> }))].sort((a, b) => a.id - b.id).map(({ row }) => row)}
             </Group>
             <Group title="Stockages" fold={folds.storages} add={{ title: "Ajouter un stockage", perform: () => addStorage(session) }}>
-              {cluster.storages.map(({ id, name, usage }) => row({ is: "storage", id }, name, HardDrive, { detail: usage ? percent(share(usage)) : "Absent" }))}
+              {cluster.storages.map(storage => ({ ...storage, title: storageTitle(storage, cluster) })).map(({ id, title, usage }) => row({ is: "storage", id }, title, HardDrive, { detail: usage ? percent(share(usage)) : "Absent" }))}
             </Group>
             <Group title="Serveur" fold={folds.host}>
               {sections.map(section => row({ is: "host", section }, sectionWords[section].title, sectionWords[section].icon))}
