@@ -12,7 +12,8 @@
   margin: 36px 8px 8px 0;
   border-radius: 12px;
   background: var(--page);
-  overflow: hidden;
+  /* Nothing in it ever scrolls it as a whole. */
+  overflow: clip;
   position: relative;
 }
 

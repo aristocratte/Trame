@@ -135,6 +135,22 @@
   }
 }
 
+/* One of the list, with what can be done to it. */
+.server {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background-color var(--hover);
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  & > .entry:hover {
+    background: none;
+  }
+}
+
 .group {
   display: flex;
   flex-direction: column;

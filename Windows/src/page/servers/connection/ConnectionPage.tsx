@@ -14,9 +14,15 @@ type Trouble = { message: string; field?: SignInField | undefined; line: LineSta
 
 const usualRealms: Realm[] = [{ id: "pam", name: "Linux PAM" }, { id: "pve", name: "Proxmox VE" }];
 
+/** As somebody signs in for the first time, or comes back to a server that no longer lets this computer in. */
+function formFor(again: Server | undefined): SignIn {
+  const at = again?.user.lastIndexOf("@") ?? -1;
+  return again && at > 0 ? { address: again.address, user: again.user.slice(0, at), realm: again.user.slice(at + 1), password: "", again: again.id } : { address: "", user: "root", realm: "pam", password: "" };
+}
+
 /** The way into a server, as the web page of Proxmox does it: where it is, who is asking, and one button. */
-export function ConnectionPage({ enter, leave }: { enter: (server: Server) => void; leave: (() => void) | undefined }) {
-  const [form, setForm] = useState<SignIn>({ address: "", user: "root", realm: "pam", password: "" }), [realms, setRealms] = useState(usualRealms);
+export function ConnectionPage({ again, enter, leave }: { again?: Server | undefined; enter: (server: Server) => void; leave: (() => void) | undefined }) {
+  const [form, setForm] = useState<SignIn>(() => formFor(again)), [realms, setRealms] = useState(() => (usualRealms.some(({ id }) => id === form.realm) ? usualRealms : [...usualRealms, { id: form.realm, name: form.realm }]));
   const [question, setQuestion] = useState<Question>({ is: "form" }), [trouble, setTrouble] = useState<Trouble>(), [isWorking, setWorking] = useState(false);
   const turn = useRef(0), code = useRef("");
 
@@ -87,7 +93,7 @@ export function ConnectionPage({ enter, leave }: { enter: (server: Server) => vo
         <form className={styles.form} onSubmit={send}>
           {question.is === "form" && (
             <>
-              <h1>Connexion à Proxmox</h1>
+              <h1>{again ? `Revenir sur ${again.name}` : "Connexion à Proxmox"}</h1>
               <Part title="Serveur">
                 {id => (
                   <>

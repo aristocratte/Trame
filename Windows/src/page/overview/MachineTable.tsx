@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { TextField } from "../design/controls.tsx";
 import { amount, amountOf, number, percent } from "../design/format.ts";
 import { Gauge } from "../design/Gauge.tsx";
 import { Block, IconTile, Rows } from "../design/parts.tsx";
@@ -22,12 +23,17 @@ function sortBy(column: Column): void {
   order.set(column);
 }
 
-/** Every machine of a server on one line each. A click opens it, a click on a heading sorts. */
-export function MachineTable({ cluster, addresses, open }: { cluster: Cluster; addresses: Record<number, string[]>; open: (machine: number) => void }) {
-  const column = useStore(order), way = useStore(direction), Arrow = way === "up" ? ChevronUp : ChevronDown;
+type Props = { cluster: Cluster; addresses: Record<number, string[]>; chosen: ReadonlySet<number>; choose: (machine: number) => void; open: (machine: number) => void };
+
+/** Every machine of a server on one line each. A click opens it, a click on its picture chooses it, a click on a heading sorts. */
+export function MachineTable({ cluster, addresses, chosen, choose, open }: Props) {
+  const column = useStore(order), way = useStore(direction), Arrow = way === "up" ? ChevronUp : ChevronDown, [search, setSearch] = useState(""), query = search.trim().toLowerCase();
+  const found = query ? cluster.machines.filter(({ id, name, tags }) => String(id).startsWith(query) || [name, ...tags].some(text => text.toLowerCase().includes(query))) : cluster.machines;
   return (
     <Block title="Machines" count={cluster.machines.length}>
       <div className={styles.table}>
+        {/* Under ten, the eye is faster than a filter. */}
+        {cluster.machines.length > 9 && <TextField label="Filtrer" value={search} set={setSearch} placeholder="Filtrer" style={{ marginBottom: 8 }} />}
         <div className={styles.heads}>
           {columns.map(id => (
             <button key={id} type="button" aria-pressed={id === column} title={`Trier par ${titles[id].toLowerCase()}`} onClick={() => sortBy(id)}>
@@ -37,8 +43,8 @@ export function MachineTable({ cluster, addresses, open }: { cluster: Cluster; a
           ))}
         </div>
         <Rows>
-          {sorted(cluster.machines, column, way, addresses).map(machine => (
-            <MachineRow key={machine.id} machine={machine} cluster={cluster} address={addresses[machine.id]?.[0]} open={() => open(machine.id)} />
+          {sorted(found, column, way, addresses).map(machine => (
+            <MachineRow key={machine.id} machine={machine} cluster={cluster} address={addresses[machine.id]?.[0]} isChosen={chosen.has(machine.id)} isChoosing={chosen.size > 0} choose={() => choose(machine.id)} open={() => open(machine.id)} />
           ))}
         </Rows>
       </div>
@@ -46,16 +52,21 @@ export function MachineTable({ cluster, addresses, open }: { cluster: Cluster; a
   );
 }
 
-function MachineRow({ machine, cluster, address, open }: { machine: Machine; cluster: Cluster; address: string | undefined; open: () => void }) {
+/** @param isChoosing some are chosen already: every line shows where to press for the next one */
+function MachineRow({ machine, cluster, address, isChosen, isChoosing, choose, open }: { machine: Machine; cluster: Cluster; address: string | undefined; isChosen: boolean; isChoosing: boolean; choose: () => void; open: () => void }) {
   const { limits } = machine, load = loadOf(machine), { text, tint } = standing(machine, cluster);
   // A machine Proxmox has yet to look at has no limits.
   const limit = (value: number, words: (value: number) => string) => <span className={styles.faint}>{value > 0 ? words(value) : "–"}</span>;
   return (
-    <button type="button" className={styles.machine} onClick={open}>
+    <div className={styles.machine} data-chosen={isChosen} data-choosing={isChoosing}>
       <span className={styles.who}>
-        <IconTile icon={machineIcon(machine)} tint={tint} />
+        <button type="button" role="checkbox" className={styles.pick} aria-checked={isChosen} aria-label={`Choisir ${machine.name}`} title={isChosen ? "Ne plus choisir" : "Choisir"} onClick={choose}>
+          <IconTile icon={machineIcon(machine)} tint={tint} />
+          <i><Check size={13} strokeWidth={3.2} aria-hidden /></i>
+        </button>
         <span>
-          <b>{machine.name}</b>
+          {/* It takes the whole line. */}
+          <button type="button" className={styles.opens} onClick={open}>{machine.name}</button>
           <small>{reference(machine)}</small>
         </span>
       </span>
@@ -64,7 +75,7 @@ function MachineRow({ machine, cluster, address, open }: { machine: Machine; clu
       {load ? <Measure room={100} share={limits.memory ? load.memory / limits.memory : 0} color="var(--memory)">{amountOf(load.memory, limits.memory)}</Measure> : limit(limits.memory, amount)}
       {load?.disk === undefined ? limit(limits.disk, amount) : <span>{amountOf(load.disk, limits.disk)}</span>}
       <span className={styles.faint}>{address}</span>
-    </button>
+    </div>
   );
 }
 

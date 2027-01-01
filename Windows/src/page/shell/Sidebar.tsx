@@ -1,15 +1,13 @@
-import { Check, ChevronRight, ChevronsUpDown, HardDrive, LayoutGrid, List, LockOpen, type LucideIcon, Plus, Search, Server as Rack } from "lucide-react";
+import { ChevronRight, HardDrive, LayoutGrid, List, LockOpen, type LucideIcon, Plus, Search } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
-import type { Server } from "../../bridge.ts";
 import { IconButton } from "../design/controls.tsx";
 import { percent } from "../design/format.ts";
-import { IconTile } from "../design/parts.tsx";
 import { valueOf } from "../machines/file.ts";
 import { essentials, type MachineTab, machineTabs, planTabs, sectionOf, tabWords } from "../machines/tabs.ts";
 import type { Making } from "../newMachine/workshop.ts";
 import { isSearching } from "../palette/Palette.tsx";
 import { type Cluster, type Machine, share } from "../proxmox/cluster.ts";
-import { inAWord } from "../servers/refusal.ts";
+import { ServerMenu } from "../servers/ServerMenu.tsx";
 import type { Session } from "../servers/session.ts";
 import { remembered, useStore } from "../store.ts";
 import { machineIcon, standing } from "../words/machines.ts";
@@ -18,10 +16,10 @@ import { sectionWords } from "./sections.ts";
 import { addStorage } from "../storages/adding.ts";
 import styles from "./sidebar.module.css";
 
-type Props = { session: Session; servers: Server[]; subject: Subject; open: (subject: Subject) => void; switchTo: (server: Server) => void; connect: () => void };
+type Props = { session: Session; subject: Subject; open: (subject: Subject) => void };
 
 /** Which server, and what it holds. Whatever is chosen here is what the page is about. */
-export function Sidebar({ session, servers, subject, open, switchTo, connect }: Props) {
+export function Sidebar({ session, subject, open }: Props) {
   const { makings } = useStore(session.workshop.state), { cluster, tasks } = useStore(session.known), running = tasks.filter(task => !task.outcome).length;
   const row = (target: Subject, title: string, icon: LucideIcon, more: { tint?: string | undefined; detail?: string } = {}) => (
     <Row key={JSON.stringify(target)} title={title} icon={icon} isCurrent={rowOf(target) === rowOf(subject)} choose={() => open(target)} {...more} />
@@ -29,7 +27,7 @@ export function Sidebar({ session, servers, subject, open, switchTo, connect }: 
   return (
     <nav className={styles.sidebar} onKeyDown={moveBetweenRows}>
       <div className={styles.top}>
-        <Switcher session={session} servers={servers} switchTo={switchTo} connect={connect} />
+        <ServerMenu session={session} />
         <IconButton icon={Search} label="Rechercher (Ctrl K)" isFilled={false} onClick={() => isSearching.set(true)} />
         {useStore(session.link.isRootIn) && <IconButton icon={LockOpen} label="Refermer l’accès root" isFilled={false} onClick={() => void session.link.leaveRoot()} />}
       </div>
@@ -162,43 +160,3 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>): void {
   next.focus();
   next.click();
 }
-
-/** The server on show, and the way to another. */
-function Switcher({ session, servers, switchTo, connect }: Pick<Props, "session" | "servers" | "switchTo" | "connect">) {
-  const { failure } = useStore(session.known), menu = useRef<HTMLDivElement>(null), id = useId(), anchor = { anchorName: "--switcher" } as CSSProperties;
-  const leave = (next: () => void) => () => {
-    menu.current?.hidePopover();
-    next();
-  };
-  return (
-    <>
-      <button type="button" className={styles.switcher} style={anchor} popoverTarget={id}>
-        <span className={styles.emblem}>
-          <Rack size={16} strokeWidth={2.2} aria-hidden />
-        </span>
-        <span className={styles.name}>
-          <span>{session.server.name}</span>
-          {failure && <span>{inAWord(failure)}</span>}
-        </span>
-        <ChevronsUpDown size={13} strokeWidth={2.2} aria-hidden />
-      </button>
-      <div ref={menu} id={id} popover="auto" className={styles.menu} style={{ positionAnchor: "--switcher" } as CSSProperties}>
-        {servers.map(server => (
-          <button key={server.id} type="button" className={styles.entry} onClick={leave(() => switchTo(server))}>
-            <IconTile icon={Rack} {...(server.id === session.server.id ? { tint: failure ? "var(--danger)" : "var(--good)" } : {})} />
-            <span className={styles.name}>
-              <span>{server.name}</span>
-              <span style={{ color: "var(--secondary)" }}>{server.address}</span>
-            </span>
-            {server.id === session.server.id && <Check size={15} strokeWidth={2.5} aria-hidden />}
-          </button>
-        ))}
-        <button type="button" className={styles.entry} onClick={leave(connect)}>
-          <IconTile icon={Plus} />
-          Connecter un serveur
-        </button>
-      </div>
-    </>
-  );
-}
-

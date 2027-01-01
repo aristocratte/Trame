@@ -14,8 +14,14 @@ ipcRenderer.on("consoleEnd", (_, id: string, refusal: Refusal | undefined) => {
 const uploads = new Map<string, (share: number) => void>();
 ipcRenderer.on("uploadProgress", (_, upload: string, share: number) => uploads.get(upload)?.(share));
 
+let losses = (): string[] => [];
+ipcRenderer.on("closing", () => ipcRenderer.send("losses", losses()));
+
 const bridge: Bridge = {
   system: process.platform,
+  setAppearance: appearance => ipcRenderer.invoke("setAppearance", appearance),
+  notify: (title, detail, isSilent) => ipcRenderer.invoke("notify", title, detail, isSilent),
+  beforeClosing: tell => { losses = tell; },
   servers: () => ipcRenderer.invoke("servers"),
   signIn: form => ipcRenderer.invoke("signIn", form),
   confirm: (attempt, code) => ipcRenderer.invoke("confirm", attempt, code),

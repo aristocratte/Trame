@@ -45,6 +45,8 @@ export type SignIn = {
   password: string;
   /** The fingerprint somebody has looked at and accepted. */
   accepted?: string;
+  /** A server of the list that no longer lets this computer in: what comes out of this takes the place of its old way in. */
+  again?: string;
 };
 
 export type SignInField = "address" | "user" | "password";
@@ -88,8 +90,16 @@ export type Ends = { source: string; destination: string };
 /** A machine among those of all servers. */
 export type Place = { server: string; machine: number };
 
+export type Appearance = "system" | "dark" | "light";
+
 export interface Bridge {
   system: string;
+  /** Of all windows, with what the system draws of them. */
+  setAppearance(appearance: Appearance): Promise<void>;
+  /** Through the system, unless a window of the app is in front: whoever looks at it sees it there. @returns whether somebody has clicked on it, which brings the window to the front */
+  notify(title: string, detail: string, isSilent: boolean): Promise<boolean>;
+  /** Asked when the window is about to close. @param losses what would be lost, a sentence each */
+  beforeClosing(losses: () => string[]): void;
   servers(): Promise<Server[]>;
   signIn(form: SignIn): Promise<SignInStep>;
   confirm(attempt: string, code: string): Promise<SignInStep>;

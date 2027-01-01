@@ -21,7 +21,10 @@ export function placeIn(hash: string): Place | undefined {
 /** A console and nothing else, from edge to edge. */
 export function ConsoleWindow({ server, machine: id }: { server: Server; machine: number }) {
   const session = useMemo(() => new Session(server), [server]), known = useStore(session.known), machine = known.cluster?.machines.find(machine => machine.id === id);
-  useEffect(() => session.follow(), [session]);
+  useEffect(() => {
+    session.isOnShow.set(true);
+    return session.follow();
+  }, [session]);
   // The machine is gone.
   useEffect(() => void (known.cluster && !machine && window.close()), [known.cluster, machine]);
   return machine && known.cluster ? <Board session={session} known={known} cluster={known.cluster} machine={machine} /> : <div className={styles.window}><header className={styles.bar} /></div>;

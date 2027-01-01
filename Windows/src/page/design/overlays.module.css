@@ -240,7 +240,7 @@
     background: var(--accent);
   }
 
-  & > span:last-of-type {
+  & > span:first-of-type {
     margin-right: 22px;
   }
 }

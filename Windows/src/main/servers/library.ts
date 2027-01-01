@@ -63,15 +63,16 @@ export class Library {
     return found && describe(found);
   }
 
-  async keep(server: { name: string; address: Address; trust: Trust; token: { id: string; secret: string } }): Promise<Server> {
-    const saved: Saved = {
-      id: crypto.randomUUID(),
-      name: free(server.name, this.#servers.map(other => other.name)),
-      address: server.address,
-      trust: server.trust,
-      token: { id: server.token.id, hidden: this.#vault.hide(server.token.secret) },
-    };
-    await this.#write([...this.#servers, saved]);
+  /** @param again the one it takes the place of: it keeps its name, and whatever this computer knows it by */
+  async keep(server: { name: string; address: Address; trust: Trust; token: { id: string; secret: string } }, again?: string): Promise<Server> {
+    const before = this.#servers.find(({ id }) => id === again), token = { id: server.token.id, hidden: this.#vault.hide(server.token.secret) };
+    const saved: Saved = { id: before?.id ?? crypto.randomUUID(), name: before?.name ?? free(server.name, this.#servers.map(other => other.name)), address: server.address, trust: server.trust, token };
+    if (before) {
+      // Somebody else may sign in this time: the token of the first one is of no use any more.
+      if (before.token.id !== token.id) await this.#withdraw(before);
+      this.#letGo(before.id);
+    }
+    await this.#write(before ? this.#servers.map(other => (other === before ? saved : other)) : [...this.#servers, saved]);
     return describe(saved);
   }
 
@@ -99,16 +100,26 @@ export class Library {
     return this.list();
   }
 
-  /** Its token goes with it. A server that does not answer keeps one that nobody can use any more. */
+  /** Its token goes with it. */
   async forget(id: string): Promise<void> {
     const saved = this.#servers.find(server => server.id === id);
     if (!saved) return;
-    const api = this.api(id), [user = "", name = ""] = saved.token.id.split("!");
+    // Once it is off the list nothing leads to it: the way there is opened before.
+    this.api(id);
     await this.#write(this.#servers.filter(server => server !== saved));
+    await this.#withdraw(saved);
+    this.#letGo(id);
+  }
+
+  /** A server that does not answer keeps a token that nobody can use any more. */
+  async #withdraw({ id, token }: Saved): Promise<void> {
+    const [user = "", name = ""] = token.id.split("!");
+    await this.api(id)?.call("DELETE", ["access", "users", user, "token", name]).catch(() => undefined);
+  }
+  #letGo(id: string): void {
+    this.#open.get(id)?.close();
     this.#open.delete(id);
     this.#roots.delete(id);
-    await api?.call("DELETE", ["access", "users", user, "token", name]).catch(() => undefined);
-    api?.close();
   }
 
   async #write(servers: Saved[]): Promise<void> {

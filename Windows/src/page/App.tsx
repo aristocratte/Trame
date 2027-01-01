@@ -1,6 +1,8 @@
 import { Server as Rack } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Server } from "../bridge.ts";
+import { Button } from "./design/buttons.tsx";
+import { Mended } from "./design/Mended.tsx";
 import { Sheet } from "./design/overlays.tsx";
 import type { Cluster } from "./proxmox/cluster.ts";
 import { Explanation, IconTile, PageHeader } from "./design/parts.tsx";
@@ -9,12 +11,17 @@ import { HostPage } from "./host/HostPage.tsx";
 import { MachinePage } from "./machines/MachinePage.tsx";
 import { MakingPage } from "./newMachine/MakingPage.tsx";
 import { NewMachinePage } from "./newMachine/NewMachinePage.tsx";
+import { NewsDesk } from "./news/news.ts";
 import { OverviewPage } from "./overview/OverviewPage.tsx";
 import { Palette, PaletteKey } from "./palette/Palette.tsx";
 import { ConnectionPage } from "./servers/connection/ConnectionPage.tsx";
 import { RootSheet } from "./servers/RootSheet.tsx";
-import { explain } from "./servers/refusal.ts";
+import { lossesOf } from "./servers/losses.ts";
+import { explain, inAWord, wantsSignIn } from "./servers/refusal.ts";
+import { type Servers, ServersContext, useServers } from "./servers/servers.ts";
 import { type Known, Session } from "./servers/session.ts";
+import { appearance, told } from "./settings/settings.ts";
+import { SettingsSheet } from "./settings/SettingsSheet.tsx";
 import { Page } from "./shell/Page.tsx";
 import type { Subject } from "./shell/place.ts";
 import { Sidebar } from "./shell/Sidebar.tsx";
@@ -32,45 +39,83 @@ const own = placeIn(location.hash);
 /** What is known of each server, and what is open on it: switching to another closes nothing. */
 const sessions = new Map<string, Session>();
 function sessionOf(server: Server): Session {
-  const known = sessions.get(server.id), session = known?.server.name === server.name ? known : new Session(server);
-  if (known !== session) known?.consoles.close();
+  const session = sessions.get(server.id) ?? new Session(server);
+  session.server = server;
   sessions.set(server.id, session);
   return session;
 }
 
 /** The servers of this computer, or the way into the first one. */
 export function App() {
-  const [servers, setServers] = useState<Server[]>(), [isConnecting, setConnecting] = useState(false), chosen = useStore(lastServer);
-  useEffect(() => void window.trame.servers().then(setServers), []);
-  if (!servers) return null;
+  const [list, setList] = useState<Server[]>(), /** On the way into one: another, or one of the list again. */ [entry, setEntry] = useState<{ again?: Server | undefined }>(), chosen = useStore(lastServer);
+  useEffect(() => void window.trame.servers().then(setList), []);
+  if (!list) return null;
   if (own) {
-    const server = servers.find(({ id }) => id === own.server);
+    const server = list.find(({ id }) => id === own.server);
     return server && <ConsoleWindow server={server} machine={own.machine} />;
   }
 
-  const server = servers.find(({ id }) => id === chosen) ?? servers[0];
+  const server = list.find(({ id }) => id === chosen) ?? list[0];
   const enter = async ({ id }: Server) => {
-    setServers(await window.trame.servers());
+    setList(await window.trame.servers());
     lastServer.set(id);
-    setConnecting(false);
+    setEntry(undefined);
+    void sessions.get(id)?.refresh();
   };
-  if (!server || isConnecting) return <ConnectionPage enter={enter} leave={server && (() => setConnecting(false))} />;
-  return <Window key={server.id} server={server} servers={servers} switchTo={({ id }) => lastServer.set(id)} connect={() => setConnecting(true)} />;
+  const servers: Servers = {
+    list, sessionOf, show: ({ id }) => lastServer.set(id), connect: again => setEntry({ again }), rename: async ({ id }, name) => setList(await window.trame.rename(id, name)),
+    forget: async ({ id }) => {
+      sessions.get(id)?.consoles.close();
+      sessions.delete(id);
+      setList(list.filter(server => server.id !== id));
+      await window.trame.forget(id);
+    },
+  };
+  return (
+    <ServersContext value={servers}>
+      <Following servers={servers} />
+      <SettingsSheet />
+      {!server || entry ? <ConnectionPage key={entry?.again?.id ?? ""} again={entry?.again} enter={enter} leave={server && (() => setEntry(undefined))} /> : <Window key={server.id} server={server} />}
+    </ServersContext>
+  );
+}
+
+/** Keeps every server up to date, whichever one is on show, and tells what happens there to whoever looks elsewhere. */
+function Following({ servers }: { servers: Servers }) {
+  const { list, show } = servers, looks = useStore(appearance);
+  useEffect(() => {
+    const ends = list.map(server => {
+      const session = sessionOf(server), desk = new NewsDesk();
+      const stops = [session.follow(), session.known.watch(() => {
+        for (const { kind, title, detail, place } of desk.hear(session.server.name, session.known.get())) {
+          if (told[kind].get() === "on") void window.trame.notify(title, detail, kind === "done").then(isWanted => { if (isWanted) { show(server); session.place.set(place); } });
+        }
+      })];
+      return () => stops.forEach(stop => stop());
+    });
+    return () => ends.forEach(end => end());
+  }, [list.map(({ id }) => id).join()]);
+  useEffect(() => window.trame.beforeClosing(() => lossesOf(sessions.values())), []);
+  useEffect(() => void window.trame.setAppearance(looks), [looks]);
+  return null;
 }
 
 /** What there is on the left, the page about one of them on the right. */
-function Window({ server, servers, switchTo, connect }: { server: Server; servers: Server[]; switchTo: (server: Server) => void; connect: () => void }) {
-  const session = useMemo(() => sessionOf(server), [server]), known = useStore(session.known), subject = useStore(session.place), open = session.place.set;
-  useEffect(() => session.follow(), [session]);
+function Window({ server }: { server: Server }) {
+  const session = sessionOf(server), known = useStore(session.known), subject = useStore(session.place), open = session.place.set;
+  useEffect(() => {
+    session.isOnShow.set(true);
+    return () => session.isOnShow.set(false);
+  }, [session]);
   return (
     <div className={styles.window}>
-      <Sidebar session={session} servers={servers} subject={subject} open={open} switchTo={switchTo} connect={connect} />
+      <Sidebar session={session} subject={subject} open={open} />
       <div className={styles.strip} />
       <RootSheet link={session.link} server={server.name} />
       <PaletteKey />
       {known.cluster && <NewStorage cluster={known.cluster} />}
       {known.cluster && <Palette session={session} known={known} cluster={known.cluster} subject={subject} open={open} />}
-      <main className={styles.pane}>{known.cluster ? <PageAbout session={session} known={{ ...known, cluster: known.cluster }} subject={subject} open={open} /> : <Waiting server={server} known={known} />}</main>
+      <main className={styles.pane}><Mended about={subject}>{known.cluster ? <PageAbout session={session} known={{ ...known, cluster: known.cluster }} subject={subject} open={open} /> : <Waiting server={server} known={known} />}</Mended></main>
     </div>
   );
 }
@@ -105,10 +150,11 @@ function NewStorage({ cluster }: { cluster: Cluster }) {
 }
 
 /** In place of the pages of a server that has not answered yet. They come by themselves. */
-const Waiting = ({ server, known: { failure } }: { server: Server; known: Known }) => (
-  <Page
-    header={<PageHeader tile={<IconTile icon={Rack} tint={failure && "var(--danger)"} side={42} />} title={server.name} state={failure ? { text: "Injoignable", tint: "var(--danger)" } : undefined} facts={[server.address, server.user]} />}
-  >
-    {failure && <Explanation>{explain(failure)}</Explanation>}
-  </Page>
-);
+function Waiting({ server, known: { failure } }: { server: Server; known: Known }) {
+  const { connect } = useServers();
+  return (
+    <Page header={<PageHeader tile={<IconTile icon={Rack} tint={failure && "var(--danger)"} side={42} />} title={server.name} state={failure ? { text: inAWord(failure), tint: "var(--danger)" } : undefined} facts={[server.address, server.user]}>{failure && wantsSignIn(failure) && <Button weight="primary" onClick={() => connect(server)}>Se reconnecter</Button>}</PageHeader>}>
+      {failure && <Explanation>{explain(failure)}</Explanation>}
+    </Page>
+  );
+}

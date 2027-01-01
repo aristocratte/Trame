@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, shell, type WebContents } from "electron";
+import { BrowserWindow, ipcMain, nativeTheme, shell, type WebContents } from "electron";
 import * as v from "valibot";
 import type { Answer, Place, Refusal } from "../bridge.ts";
 import { type Console, openConsole } from "./servers/console.ts";
@@ -6,9 +6,10 @@ import { uploadOf } from "./servers/upload.ts";
 import type { Door } from "./servers/door.ts";
 import type { Library } from "./servers/library.ts";
 import { Refused } from "./servers/line.ts";
+import { notify } from "./notify.ts";
 import { type ConsoleWindows, samePlace } from "./windows.ts";
 
-const Form = v.object({ address: v.string(), user: v.string(), realm: v.string(), password: v.string(), accepted: v.optional(v.string()) });
+const Form = v.object({ address: v.string(), user: v.string(), realm: v.string(), password: v.string(), accepted: v.optional(v.string()), again: v.optional(v.string()) });
 /** A name in the address of a request: never a way up. */
 const Segment = v.pipe(v.string(), v.nonEmpty(), v.check(part => part !== "." && part !== ".."));
 const Path = v.pipe(v.array(Segment), v.nonEmpty());
@@ -34,8 +35,10 @@ export function answerPages(library: Library, door: Door, windows: ConsoleWindow
     }
   };
   const told = <Value>(ask: () => Promise<Value>) => asked(async () => ({ data: await ask() }));
+  handle("setAppearance", v.tuple([v.picklist(["system", "dark", "light"])]), ([appearance]) => void (nativeTheme.themeSource = appearance));
+  handle("notify", v.tuple([v.pipe(v.string(), v.maxLength(200)), v.pipe(v.string(), v.maxLength(1_000)), v.boolean()]), ([title, body, silent], page) => notify({ title, body, silent }, BrowserWindow.fromWebContents(page)!));
   handle("servers", v.tuple([]), () => library.list());
-  handle("signIn", v.tuple([Form]), ([form]) => door.signIn({ ...form, accepted: form.accepted } as Parameters<Door["signIn"]>[0]));
+  handle("signIn", v.tuple([Form]), ([form]) => door.signIn(form as Parameters<Door["signIn"]>[0]));
   handle("confirm", v.tuple([v.string(), v.string()]), ([attempt, code]) => door.confirm(attempt, code));
   handle("forget", v.tuple([v.string()]), async ([server]) => {
     windows.close(place => place.server === server);

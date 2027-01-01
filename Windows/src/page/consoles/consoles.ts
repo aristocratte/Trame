@@ -57,6 +57,11 @@ export class Consoles {
     store.set(new ConsoleCall(this.#session.link, { is: "shell", node, program }));
   }
 
+  /** Where updates are being installed. They only go on for as long as their terminal does. */
+  get upgrading(): string[] {
+    return [...this.#shells].filter(([key, store]) => key.endsWith(" upgrade") && store.get()?.stage.get() === "live").map(([key]) => key.split(" ")[0]!);
+  }
+
   /** Hangs up, and forgets it. */
   leave(node: string, program: HostProgram): void {
     const store = this.shell(node, program);

@@ -6,7 +6,7 @@ import type { Cluster } from "../proxmox/cluster.ts";
 import type { Known, Session } from "../servers/session.ts";
 import type { Subject } from "../shell/place.ts";
 import { Store, useStore } from "../store.ts";
-import { commandItems, type Item, machineItems, newMachineItem, refusedItems, sectionItems, serverItems, settingItems, storageItems, tabItems, type Target, usualItems } from "./items.ts";
+import { commandItems, type Item, machineItems, newMachineItem, refusedItems, sectionItems, serverItems, settingItems, settingsItem, storageItems, tabItems, type Target, usualItems } from "./items.ts";
 import styles from "./palette.module.css";
 
 export const isSearching = new Store(false);
@@ -42,7 +42,7 @@ function Panel({ session, known, cluster, subject, open }: Props) {
   // Before anything is typed.
   const suggestions: { title: string; items: Item[] }[] = (machine && target ? [{ title: machine.name, items: usualItems(target) }, { title: "Machines", items: [...others, create] }] : [{ title: "Machines", items: [...machines, create] }, { title: "Stockages", items: storageItems(cluster, open) }, { title: "Serveur", items: sectionItems(session, open, false) }]).filter(({ items }) => items.length);
   // In the order in which equal matches are shown.
-  const everything = isTyped ? [...machines, create, ...(target ? [...commandItems(target), ...tabItems(target), ...settingItems(target)] : []), ...storageItems(cluster, open), ...serverItems(session, known, cluster, open)] : [];
+  const everything = isTyped ? [...machines, create, ...(target ? [...commandItems(target), ...tabItems(target), ...settingItems(target)] : []), ...storageItems(cluster, open), ...serverItems(session, known, cluster, open), settingsItem()] : [];
   const found = matching(everything, query, ({ text }) => text).slice(0, 60);
   // « mig » is enough to know what is meant, « m » is not.
   const refused = target && query.trim().length > 2 ? matching(refusedItems(target), query, ({ text }) => text).filter(({ match }) => !match.missing && ["wholeTitle", "wholeOtherName", "startOfTitle", "startOfWord"].includes(match.closeness)) : [];

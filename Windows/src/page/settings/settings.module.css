@@ -1,0 +1,50 @@
+.picture {
+  display: flex;
+  width: 92px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 6px;
+
+  /* One window, or the two halves of two. */
+  & > span {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--window);
+
+    & > i {
+      flex: none;
+      width: 26px;
+    }
+
+    & > span {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      width: 66px;
+      padding-left: 6px;
+      background: var(--page);
+    }
+
+    & b {
+      width: 22px;
+      height: 5px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    & u {
+      width: 54px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--block);
+    }
+  }
+
+  & > :nth-child(2) {
+    justify-content: flex-end;
+  }
+}

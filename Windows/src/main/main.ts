@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { app, BrowserWindow, Menu, safeStorage } from "electron";
+import { guardClosing } from "./closing.ts";
+import { bringBack } from "./notify.ts";
 import { answerPages } from "./page.ts";
 import { thisComputer } from "./servers/computer.ts";
 import { Door } from "./servers/door.ts";
@@ -29,15 +31,13 @@ if (app.requestSingleInstanceLock()) {
       const window = openWindow();
       main = window;
       window.once("ready-to-show", () => window.show());
+      guardClosing(window);
       // A console in its own window has nothing to come back to.
       window.on("closed", () => (main = undefined, consoles.close()));
     };
     open();
     app.on("activate", () => main || open());
-    app.on("second-instance", () => {
-      if (main?.isMinimized()) main.restore();
-      main?.focus();
-    });
+    app.on("second-instance", () => void (main && bringBack(main)));
   });
   app.on("window-all-closed", () => app.quit());
 } else {

@@ -15,3 +15,6 @@ export function explain(refusal: Refusal): string {
 
 /** Next to the name of a server that was there a moment ago. */
 export const inAWord = (refusal: Refusal): string => (refusal.kind === "unreachable" ? "Ne répond pas" : refusal.kind === "signIn" ? "À reconnecter" : refusal.kind === "certificate" ? "Certificat différent" : "Erreur de lecture");
+
+/** Nothing will do but the password, once more. */
+export const wantsSignIn = ({ kind }: Refusal): boolean => kind === "signIn" || kind === "certificate";

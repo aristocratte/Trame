@@ -47,10 +47,11 @@ export function NewBackupSheet({ close, started }: { close: () => void; started?
 
 type Mode = BackupOptions["mode"];
 
-export const ModeChoice = ({ kind, value, set }: { kind: Machine["kind"]; value: Mode; set: (mode: Mode) => void }) => (
-  <Titled title="Pendant la copie, la machine">
+/** @param isForSeveral the same one goes for all of them */
+export const ModeChoice = ({ kind, value, set, isForSeveral = false }: { kind: Machine["kind"]; value: Mode; set: (mode: Mode) => void; isForSeveral?: boolean }) => (
+  <Titled title={isForSeveral ? "Pendant la copie, chaque machine" : "Pendant la copie, la machine"}>
     <ChoiceCards
-      label="Pendant la copie, la machine" narrowest={160} value={value} set={set}
+      label="Pendant la copie" narrowest={160} value={value} set={set}
       cards={[
         { value: "snapshot", title: "Continue", help: "Mode snapshot\u00A0: aucune interruption", picture: <ModePicture mode="snapshot" kind={kind} /> },
         { value: "suspend", title: "Fait une pause", help: "Mode suspend\u00A0: la machine est figée un moment", picture: <ModePicture mode="suspend" kind={kind} /> },

@@ -15,9 +15,9 @@ const NewToken = v.object({ "full-tokenid": v.string(), value: v.string() });
 const Nodes = v.array(v.object({ node: v.string() }));
 
 /** A server whose certificate has been accepted, and somebody on the way in. */
-type Visit = { address: Address; trust: Trust; api: Api; certificateName?: string };
+type Visit = { address: Address; trust: Trust; api: Api; certificateName?: string; /** The server of the list it is for, when it is there already. */ again: string | undefined };
 
-/** The way into a server that is not in the list yet: one form, and what may have to be answered after it. */
+/** The way into a server that is not in the list yet, or that no longer lets this computer in: one form, and what may have to be answered after it. */
 export class Door {
   readonly #library: Library;
   readonly #computer: Computer;
@@ -33,7 +33,7 @@ export class Door {
     const address = parseAddress(form.address);
     if (!address) return { kind: "flaw", field: "address", message: "Il faut une adresse IP entière, un nom ou un lien." };
     const known = this.#library.at(address);
-    if (known) return { kind: "known", server: known };
+    if (known && known.id !== form.again) return { kind: "known", server: known };
     if (!this.#library.isReady) return { kind: "refused", refusal: { kind: "rejected", message: "Cet ordinateur ne peut rien garder en lieu sûr : ouvrez une session Windows avec un mot de passe ou un code." } };
 
     return this.#told(async () => {
@@ -44,7 +44,7 @@ export class Door {
       if (!user) return { kind: "flaw", field: "user", message: "Proxmox n’accepte pas ce nom de compte.", realms };
 
       const trust = trustIn(certificate);
-      const visit: Visit = { address, trust, api: new Api(new Line(address, trust)), ...(certificate.commonName ? { certificateName: certificate.commonName } : {}) };
+      const visit: Visit = { address, trust, api: new Api(new Line(address, trust)), again: form.again, ...(certificate.commonName ? { certificateName: certificate.commonName } : {}) };
       const answer = await visit.api.call("POST", ["access", "ticket"], { username: user, password: form.password });
       if (!v.is(Challenge, answer)) return this.#settle(visit, v.parse(Ticket, answer));
       const attempt = crypto.randomUUID();
@@ -75,7 +75,7 @@ export class Door {
     const made = v.parse(NewToken, await api.call("POST", [...tokens, name], { privsep: "0", comment: `Trame sur ${this.#computer.name}` }));
 
     const token = { id: made["full-tokenid"], secret: made.value };
-    const server = await this.#library.keep({ name: await hostName(visit, token), address: visit.address, trust: visit.trust, token });
+    const server = await this.#library.keep({ name: await hostName(visit, token), address: visit.address, trust: visit.trust, token }, visit.again);
     visit.api.close();
     return { kind: "in", server };
   }

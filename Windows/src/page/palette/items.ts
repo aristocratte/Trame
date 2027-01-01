@@ -1,4 +1,4 @@
-import { HardDrive, LayoutGrid, List, type LucideIcon, Plus } from "lucide-react";
+import { HardDrive, LayoutGrid, List, type LucideIcon, Plus, Settings } from "lucide-react";
 import { amount } from "../design/format.ts";
 import type { SearchText } from "../design/search.ts";
 import { wallOptions } from "../firewall/settings.tsx";
@@ -11,6 +11,7 @@ import { type MachineTab, machineTabs, tabWords } from "../machines/tabs.ts";
 import { type Cluster, free, type Machine, type Storage } from "../proxmox/cluster.ts";
 import type { Configuration } from "../proxmox/configuration/configuration.ts";
 import type { Known, Session } from "../servers/session.ts";
+import { isSetting } from "../settings/settings.ts";
 import { sections, type Subject } from "../shell/place.ts";
 import { sectionWords } from "../shell/sections.ts";
 import { machineIcon, reference, standing } from "../words/machines.ts";
@@ -40,6 +41,8 @@ export const storageItems = ({ nodes, storages }: Cluster, open: (subject: Subje
 /** The parts of the server itself. A machine has a console and a firewall too. @param isNamed whether nothing else says what they are about */
 export const sectionItems = (session: Session, open: (subject: Subject) => void, isNamed: boolean): Item[] =>
   sections.map(section => { const { title, icon, otherNames, keywords } = sectionWords[section]; return item(`host ${section}`, isNamed ? `${title} du serveur` : title, icon, () => open({ is: "host", section }), { otherNames, keywords, owner: `${session.server.name} hôte proxmox` }, isNamed ? { detail: session.server.name } : {}); });
+export const settingsItem = (): Item => item("settings", "Réglages de Trame", Settings, () => isSetting.set(true), { otherNames: ["préférences", "apparence", "thème"], keywords: "sombre clair notifications settings" });
+
 /** The server itself, its parts, and what it has done. */
 export const serverItems = (session: Session, known: Known, cluster: Cluster, open: (subject: Subject) => void): Item[] => {
   const version = known.hosts[cluster.nodes[0]?.id ?? ""]?.version;

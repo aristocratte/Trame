@@ -33,15 +33,17 @@ export type Known = {
   endedJobs: Record<number, number>;
 };
 
-/** One server, kept up to date for as long as somebody looks at it. */
+/** One server, kept up to date: often while somebody looks at it, now and then otherwise. */
 export class Session {
-  readonly server: Server;
+  /** Another one under the same id once it has been renamed. */
+  server: Server;
   readonly link: Link;
   readonly known = new Store<Known>({ cluster: undefined, tasks: [], failure: undefined, hosts: {}, offers: {}, addresses: {}, unplanned: undefined, jobs: {}, endedJobs: {} });
   readonly consoles = new Consoles(this);
   /** What is not there yet: machines, and files on their way. */
   readonly workshop = new Workshop(this);
   readonly uploads = new Uploads(this);
+  readonly isOnShow = new Store(false);
   /** What the page is about. It stays so while another server is on show. */
   readonly place = new Store<Subject>({ is: "server" });
   /** What is being changed in each machine. It does not go away with the page. */
@@ -61,10 +63,21 @@ export class Session {
     return file;
   }
 
+  /** The machines with something changed and not applied. */
+  get edited(): Machine[] {
+    return (this.known.get().cluster?.machines ?? []).filter(({ id }) => Object.keys(this.#files.get(id)?.state.get().edits ?? {}).length);
+  }
+
+  /** Whether somebody has it before their eyes. */
+  get #isWatched(): boolean {
+    return this.isOnShow.get() && !document.hidden;
+  }
+
   /** @returns what stops it */
   follow(): () => void {
     const stop = new AbortController();
-    void this.#repeat(3_000, () => this.refresh(), stop.signal);
+    // A machine that stops by itself is told even to somebody who looks elsewhere.
+    void this.#repeat(() => (this.#isWatched ? 3_000 : 15_000), () => this.refresh(), stop.signal);
     void this.#followFacts(stop.signal);
     return () => stop.abort();
   }
@@ -95,7 +108,9 @@ export class Session {
   /** Apart from the state: a machine that is asked about its addresses can take seconds to answer. Every minute, and as soon as one starts or stops. */
   async #followFacts(stop: AbortSignal): Promise<void> {
     let described: string | undefined, deadline = 0;
-    await this.#repeat(1_000, async () => {
+    await this.#repeat(() => 1_000, async () => {
+      // Once is enough to know its version, when nobody looks.
+      if (!this.#isWatched && described !== undefined) return;
       const { cluster } = this.known.get(), running = cluster?.machines.filter(loadOf).map(({ id }) => id).join();
       if (!cluster || (running === described && Date.now() < deadline)) return;
       [described, deadline] = [running, Date.now() + 60_000];
@@ -120,17 +135,18 @@ export class Session {
     return unplannedMachines(this.link).then(unplanned => this.#learn({ unplanned })).catch(ignoreUnread);
   }
 
-  /** Nothing is asked while nobody can see the window. */
-  async #repeat(pause: number, work: () => Promise<void>, stop: AbortSignal): Promise<void> {
+  /** Starts again at once when somebody comes back to look. */
+  async #repeat(pause: () => number, work: () => Promise<void>, stop: AbortSignal): Promise<void> {
     while (!stop.aborted) {
-      if (!document.hidden) await work();
+      await work();
       await new Promise<void>(resolve => {
         const wake = () => {
           clearTimeout(timer);
           document.removeEventListener("visibilitychange", wake);
+          forget();
           resolve();
         };
-        const timer = setTimeout(wake, pause);
+        const timer = setTimeout(wake, pause()), forget = this.isOnShow.watch(wake);
         document.addEventListener("visibilitychange", wake);
         stop.addEventListener("abort", wake, { once: true });
       });

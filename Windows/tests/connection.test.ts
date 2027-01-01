@@ -93,6 +93,18 @@ describe("the way into a server", () => {
     assert.equal((await new Door(later, computer).signIn(form)).kind, "known");
   });
 
+  test("one that no longer lets this computer in takes its place again", async () => {
+    const known = await signedIn();
+    await library.rename(known.id, "maison");
+    server.tokens.clear();
+    await assert.rejects(library.api(known.id)!.call("GET", ["cluster", "resources"]), (error: unknown) => error instanceof Refused && error.refusal.kind === "signIn");
+    const step = await door.signIn({ ...form, accepted: server.fingerprint, again: known.id });
+    assert.deepEqual([step.kind, library.list().map(({ id, name }) => [id, name])], ["in", [[known.id, "maison"]]]);
+    assert.ok(Array.isArray(await library.api(known.id)!.call("GET", ["cluster", "resources"])));
+    await library.forget(known.id);
+    assert.deepEqual([library.list(), [...server.tokens]], [[], []]);
+  });
+
   test("a wrong password", async () => {
     const step = await door.signIn({ ...form, password: "autre", accepted: server.fingerprint });
     assert.deepEqual(step, { kind: "refused", refusal: { kind: "signIn" } });

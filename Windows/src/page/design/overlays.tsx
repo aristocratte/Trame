@@ -116,7 +116,7 @@ export function Sheet({ icon, title, confirmation, acknowledgement, isReady = tr
   useEffect(() => {
     dialog.current?.showModal();
     // The first thing to answer, rather than the button that closes.
-    dialog.current?.querySelector<HTMLElement>("[autofocus], form > div :is(input, textarea, select):not(:disabled)")?.focus();
+    (dialog.current?.querySelector<HTMLElement>("[autofocus], form > div :is(input, textarea, select):not(:disabled)") ?? dialog.current)?.focus();
   }, []);
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -128,7 +128,7 @@ export function Sheet({ icon, title, confirmation, acknowledgement, isReady = tr
   };
   return createPortal(
     <SheetDepth value={depth + 1}>
-      <dialog ref={dialog} className={styles.sheet} style={{ "--width": `${width}px` } as CSSProperties} aria-label={title} onCancel={event => event.target === dialog.current && (event.preventDefault(), acknowledgement || close())}>
+      <dialog ref={dialog} tabIndex={-1} className={styles.sheet} style={{ "--width": `${width}px` } as CSSProperties} aria-label={title} onCancel={event => event.target === dialog.current && (event.preventDefault(), acknowledgement || close())}>
         <form onSubmit={send} noValidate>
           <header>
             <IconTile icon={icon} side={34} />
