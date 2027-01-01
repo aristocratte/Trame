@@ -33,6 +33,7 @@ export class Hosts {
     { devpath: "/dev/sda", model: "WD Red Plus 4TB", type: "hdd", size: 4_000_787_030_016, health: "PASSED", wearout: "N/A", gpt: 0 }, { devpath: "/dev/sdb", model: "WD Red Plus 4TB", type: "hdd", size: 4_000_787_030_016, health: "PASSED", wearout: "N/A", gpt: 0 },
   ];
   #zfs: Record<string, unknown>[] = [];
+  #sources = [["/etc/apt/sources.list", "http://deb.debian.org/debian", "trixie", "main", true], ["/etc/apt/sources.list", "http://security.debian.org", "trixie-security", "main", true], ["/etc/apt/sources.list.d/pve-enterprise.sources", "https://enterprise.proxmox.com/debian/pve", "trixie", "pve-enterprise", true], ["/etc/apt/sources.list.d/tailscale.list", "https://pkgs.tailscale.com/stable/debian", "trixie", "main", true]] as [string, string, string, string, boolean][];
 
   constructor(begin: Begin) {
     this.#begin = begin;
@@ -43,6 +44,8 @@ export class Hosts {
     const [part = "", ...rest] = path.split("/");
     if (part === "network") return this.#network(method, rest[0], asked);
     if (part === "disks") return this.#ofDisks(method, rest, asked);
+    if (part === "apt") return this.#ofPackages(method, rest[0] ?? "", asked);
+    if (path === "subscription" && method === "GET") return { status: "notfound", message: "There is no subscription key" };
     if (path === "services/pve-firewall/state") return { state: "running" };
     return undefined;
   }
@@ -57,6 +60,31 @@ export class Hosts {
     else if (method === "DELETE") this.#written = this.#written.filter(({ iface }) => iface !== name);
     else this.#written = this.#written.map(own => (own.iface === name ? merged(own, asked) : own));
     return null;
+  }
+
+  #ofPackages(method: string, part: string, asked: URLSearchParams): unknown {
+    const files = [...new Set(this.#sources.map(([file]) => file))], own = this.#sources.filter(([file]) => file === asked.get("path"));
+    const packages = ([["proxmox-kernel-6.17.9-1-pve-signed", undefined, "6.17.9-1", "Proxmox"], ["proxmox-kernel-6.17", "6.17.4-2", "6.17.9-1", "Proxmox"], ["pve-manager", "9.1.2", "9.1.4", "Proxmox"], ["libssl3t64", "3.5.1-1+deb13u1", "3.5.4-1~deb13u2", "Debian"], ["openssl", "3.5.1-1+deb13u1", "3.5.4-1~deb13u2", "Debian"], ["tailscale", "1.90.1", "1.92.3", "Tailscale"], ["tzdata", "2025b-4", "2025b-4+deb13u1", "Debian"], ["bash", "5.2.37-2+b5", "5.2.37-2+b7", "Debian"], ...["curl", "git", "less", "nano", "vim-tiny", "tar"].map(name => [name, "1.0-1", "1.0-2", "Debian"])] as [string, string | undefined, string, string][]).map(([Package, OldVersion, Version, Origin]) => ({ Package, Title: `${Package} package`, Origin, Version, ...(OldVersion ? { OldVersion } : {}) }));
+    switch (part) {
+      case "update": return method === "POST" ? this.#begin("aptupdate", "", ["starting apt-get update", ...(this.#sources.some(([, address, , , isOn]) => isOn && address.includes("enterprise")) ? ["Err:5 https://enterprise.proxmox.com/debian/pve trixie InRelease", "  401  Unauthorized [IP: 203.0.113.4 443]"] : [])]) : packages;
+      case "changelog": {
+        const name = asked.get("name")!, flaws: Record<string, string> = { "proxmox-kernel-6.17.9-1-pve": "cherry-pick fixes for CVE-2026-31431 and CVE-2026-31432", openssl: "CVE-2026-9230 (Out-of-bounds read)" }, found = packages.find(own => own.Package === name || own.Package === `${name}-signed`)!;
+        return `${name} (${found.Version.replace(/\+b\d+$/, "")}) trixie; urgency=medium\n\n  * ${flaws[name] ?? "Correct a few mistakes"}\n    in a second line.\n    - with a detail\n\n -- Somebody <somebody@example.org>  Mon, 24 Aug 2026 11:08:11 +0200\n\n${name} (${(found.OldVersion ?? "0").replace(/\+b\d+$/, "")}) trixie; urgency=medium\n\n  * Before\n\n -- Somebody <somebody@example.org>  Mon, 3 Aug 2026 11:08:11 +0200\n`;
+      }
+      case "versions": return [["proxmox-ve", "9.1.0", { RunningKernel: "6.17.4-2-pve" }], ["pve-manager", "9.1.2", { ManagerVersion: "9.1.2/1a2b3c4d" }], ["proxmox-kernel-6.17.4-2-pve-signed", "6.17.4-2"], ["pve-qemu-kvm", "10.1.2-3"], ["lxc-pve", "6.0.5-3"], ["zfsutils-linux", "2.3.4-pve1"]].map(([Package, OldVersion, more]) => ({ Package, OldVersion, CurrentState: "Installed", ...(more as object) }));
+      case "repositories": {
+        if (method === "POST") { own[Number(asked.get("index"))]![4] = asked.get("enabled") === "1"; return null; }
+        const hasFree = this.#sources.find(([, , , kind]) => kind === "pve-no-subscription");
+        if (method === "PUT") { hasFree ? (hasFree[4] = true) : this.#sources.push(["/etc/apt/sources.list.d/proxmox.sources", "http://download.proxmox.com/debian/pve", "trixie", "pve-no-subscription", true]); return null; }
+        const all = files.map(path => ({ path, repositories: this.#sources.filter(([file]) => file === path) }));
+        return {
+          digest: "0", files: all.map(({ path, repositories }) => ({ path, repositories: repositories.map(([, address, suite, kind, isOn]) => ({ URIs: [address], Suites: [suite], Components: [kind], Enabled: isOn })) })), errors: [{ path: "/etc/apt/sources.list.d/ceph.list.ancien", error: "invalid extension" }],
+          infos: all.flatMap(({ path, repositories }) => repositories.flatMap(([, address], index) => (address.includes("debian.org") ? [{ path, index, kind: "origin", message: "Debian" }] : address.includes("proxmox") ? [{ path, index, kind: "origin", message: "Proxmox" }] : []))),
+          "standard-repos": [["enterprise", "pve-enterprise"], ["no-subscription", "pve-no-subscription"], ["test", "pve-test"]].map(([handle, kind]) => { const found = this.#sources.find(source => source[3] === kind); return { handle, name: handle, ...(found ? { status: found[4] } : {}) }; }),
+        };
+      }
+      default: return undefined;
+    }
   }
 
   #ofDisks(method: string, [kind = "", name]: string[], asked: URLSearchParams): unknown {

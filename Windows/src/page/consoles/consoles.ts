@@ -57,6 +57,13 @@ export class Consoles {
     store.set(new ConsoleCall(this.#session.link, { is: "shell", node, program }));
   }
 
+  /** Hangs up, and forgets it. */
+  leave(node: string, program: HostProgram): void {
+    const store = this.shell(node, program);
+    store.get()?.hangUp();
+    store.set(undefined);
+  }
+
   close(): void {
     for (const id of this.#machines.keys()) this.hangUp(id);
     for (const store of this.#shells.values()) {

@@ -17,22 +17,26 @@ export const KeyFigures = ({ figureOf, chosen, choose }: { figureOf: (metric: Me
   </div>
 );
 
-/** Its name on the frame, the value and its share inside. */
-function KeyFigure({ metric, figure, isChosen, choose }: { metric: Metric; figure: Figure; isChosen: boolean; choose: () => void }) {
-  const { title, icon: Icon } = metricWords[metric];
-  return (
-    <button type="button" className={styles.figure} aria-pressed={isChosen} title={figure.reference} style={{ "--color": `var(--${metric})` } as CSSProperties} onClick={choose}>
-      <span className={styles.label}>
-        <Icon size={15} strokeWidth={1.9} aria-hidden />
-        {title}
-      </span>
-      <span className={styles.value}>
-        <strong>{figure.value}</strong>
-        <div style={figure.share === undefined ? { visibility: "hidden" } : undefined}>
-          <Gauge reading={figure.share ?? 0} color={`var(--${metric})`} />
-        </div>
-        <span>{figure.note}</span>
-      </span>
-    </button>
-  );
-}
+const KeyFigure = ({ metric, figure, isChosen, choose }: { metric: Metric; figure: Figure; isChosen: boolean; choose: () => void }) => (
+  <FigureTile {...metricWords[metric]} value={figure.value} note={figure.note} share={figure.share ?? "none"} help={figure.reference} color={`var(--${metric})`} isChosen={isChosen} choose={choose} />
+);
+
+type TileProps = {
+  title: string; icon: LucideIcon; value: string; note?: string | undefined; help?: string | undefined; color: string; isChosen: boolean; choose: () => void;
+  /** 0 to 1. `none` keeps its place empty, and nothing takes none. */
+  share?: number | "none" | undefined;
+};
+/** Something worth knowing at a glance: its name on the frame, the value and its share inside. */
+export const FigureTile = ({ title, icon: Icon, value, note, help, share, color, isChosen, choose }: TileProps) => (
+  <button type="button" className={styles.figure} aria-pressed={isChosen} title={help} style={{ "--color": color } as CSSProperties} onClick={choose}>
+    <span className={styles.label}>
+      <Icon size={15} strokeWidth={1.9} aria-hidden />
+      {title}
+    </span>
+    <span className={styles.value}>
+      <strong>{value}</strong>
+      {share !== undefined && <div style={share === "none" ? { visibility: "hidden" } : undefined}><Gauge reading={share === "none" ? 0 : share} color={color} /></div>}
+      <span>{note}</span>
+    </span>
+  </button>
+);
