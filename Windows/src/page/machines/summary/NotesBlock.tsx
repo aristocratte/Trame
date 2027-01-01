@@ -5,6 +5,7 @@ import { Paragraph, TextField } from "../../design/controls.tsx";
 import { Note } from "../../design/Note.tsx";
 import { Block } from "../../design/parts.tsx";
 import { settings } from "../../proxmox/configuration/settings.ts";
+import { isTag } from "../../proxmox/serverOptions.ts";
 import { useMachine } from "../context.ts";
 import { configurationOf, valueOf } from "../file.ts";
 import styles from "../machine.module.css";
@@ -46,9 +47,6 @@ export function Readable({ source }: { source: string }) {
     </>
   );
 }
-
-/** What Proxmox takes as a tag. */
-const isTag = (name: string) => /^[a-z0-9_][a-z0-9_\-+.]*$/i.test(name);
 
 /** The words a machine is filed under: one to take away, others to add. @param write the way to a first note, on the same line as long as there is none */
 function Tags({ write }: { write?: () => void }) {

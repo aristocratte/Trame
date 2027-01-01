@@ -1,26 +1,13 @@
+import { Beside, given, merged } from "./beside.ts";
+import { System } from "./system.ts";
+
 type Options = Record<string, string>;
 type Begin = (type: string, id: string, log?: string[], lasts?: number) => string;
 
-/** An answer with what Proxmox puts beside it. */
-export class Beside {
-  readonly data: unknown;
-  readonly beside: Record<string, unknown>;
-  constructor(data: unknown, beside: Record<string, unknown>) {
-    this.data = data;
-    this.beside = beside;
-  }
-}
-
-const given = (asked: URLSearchParams): Options => Object.fromEntries([...asked].filter(([name]) => !["digest", "delete"].includes(name)));
-const merged = (old: Options, asked: URLSearchParams): Options => {
-  const own = { ...old, ...given(asked) };
-  for (const name of asked.get("delete")?.split(",") ?? []) delete own[name];
-  return own;
-};
-
-/** The server itself: its network, its disks. All invented. */
+/** The server itself: its network, its disks, its packages. All invented. */
 export class Hosts {
   readonly #begin: Begin;
+  readonly system: System;
   #inUse: Options[] = [
     { iface: "eno1", type: "eth", active: "1", method: "manual" }, { iface: "enp3s0", type: "eth", method: "manual" }, { iface: "enp4s0", type: "eth", method: "manual" },
     { iface: "vmbr0", type: "bridge", active: "1", autostart: "1", cidr: "192.168.1.125/24", address: "192.168.1.125", netmask: "24", gateway: "192.168.1.1", bridge_ports: "eno1", comments: "Maison\n" },
@@ -37,6 +24,7 @@ export class Hosts {
 
   constructor(begin: Begin) {
     this.#begin = begin;
+    this.system = new System(begin);
   }
 
   /** @param path after `/nodes/aris/` @returns nothing for what it does not know */
@@ -45,9 +33,7 @@ export class Hosts {
     if (part === "network") return this.#network(method, rest[0], asked);
     if (part === "disks") return this.#ofDisks(method, rest, asked);
     if (part === "apt") return this.#ofPackages(method, rest[0] ?? "", asked);
-    if (path === "subscription" && method === "GET") return { status: "notfound", message: "There is no subscription key" };
-    if (path === "services/pve-firewall/state") return { state: "running" };
-    return undefined;
+    return this.system.ofNode(method, path, asked);
   }
 
   #network(method: string, name: string | undefined, asked: URLSearchParams): unknown {

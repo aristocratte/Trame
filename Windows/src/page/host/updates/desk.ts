@@ -1,7 +1,8 @@
 import { type Reading, reading, valueOf } from "../../machines/file.ts";
 import { logOf } from "../../proxmox/calls.ts";
 import { restartHost } from "../../proxmox/power.ts";
-import { type Changelog, familiesOf, type Family, readingChangelog, readingLastSearch, readingSoftware, readingSources, readingSubscriptionState, readingUpdates, searchUpdates, type Software, type Sources } from "../../proxmox/updates.ts";
+import { hasSubscription } from "../../proxmox/subscription.ts";
+import { type Changelog, familiesOf, type Family, readingChangelog, readingLastSearch, readingSoftware, readingSources, readingUpdates, searchUpdates, type Software, type Sources } from "../../proxmox/updates.ts";
 import { attempt } from "../../servers/link.ts";
 import { explain } from "../../servers/refusal.ts";
 import type { Session } from "../../servers/session.ts";
@@ -53,10 +54,10 @@ export class UpdatesDesk {
 
   async load(): Promise<void> {
     const { link } = this.session, { node } = this, kept = <Value>(old: Reading<Value>, next: Reading<Value>) => (valueOf(next) === undefined && valueOf(old) !== undefined ? old : next);
-    const [families, sources, software, search, hasSubscription] = await Promise.all([
-      reading(async () => byImportance(familiesOf(await readingUpdates(link, node)))), reading(() => readingSources(link, node)), reading(() => readingSoftware(link, node)), attempt(() => readingLastSearch(link, node)), readingSubscriptionState(link, node),
+    const [families, sources, software, search, isSubscribed] = await Promise.all([
+      reading(async () => byImportance(familiesOf(await readingUpdates(link, node)))), reading(() => readingSources(link, node)), reading(() => readingSoftware(link, node)), attempt(() => readingLastSearch(link, node)), hasSubscription(link, node),
     ]), before = this.state.get();
-    this.#learn({ families: kept(before.families, families), sources: kept(before.sources, sources), software: kept(before.software, software), hasSubscription, ...("value" in search ? { lastSearch: search.value } : {}) });
+    this.#learn({ families: kept(before.families, families), sources: kept(before.sources, sources), software: kept(before.software, software), hasSubscription: isSubscribed, ...("value" in search ? { lastSearch: search.value } : {}) });
   }
 
   /** One after the other: the host fetches each of them from whoever makes the package. */

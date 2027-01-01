@@ -62,6 +62,8 @@ type Opened = { data: unknown; beside: Record<string, unknown> };
 /** `{"success":1,"data":…}`, or `{"success":0,"status":500,"message":…}`: HTTP says 200 in both cases. */
 export function open(status: number, body: string): Opened {
   const envelope = parse(body);
+  // What a program of the server prints, passed on as it comes: a journal. It says what it found, and not that all went well.
+  if (status === 200 && envelope && "data" in envelope && !("success" in envelope)) return { data: envelope.data, beside: {} };
   if (!envelope || !("success" in envelope)) throw new Refused(unwrapped(status));
   if (Number(envelope.success)) {
     const { success: _, data, ...beside } = envelope;

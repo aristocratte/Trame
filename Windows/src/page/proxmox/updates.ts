@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { attempt, type Link, Unread } from "../servers/link.ts";
+import { type Link, Unread } from "../servers/link.ts";
 import { taskIn } from "./calls.ts";
 import { compareVersions, sourceOf } from "./debian.ts";
 import { flag, text } from "./loose.ts";
@@ -156,10 +156,4 @@ export async function leaveSubscription(link: Link, node: string): Promise<void>
     if (!source) return;
     await turnSource(link, node, source, false, known);
   }
-}
-
-/** Whether what Proxmox is paid for on this host is in order. Nothing when nobody can tell. */
-export async function readingSubscriptionState(link: Link, node: string): Promise<boolean | undefined> {
-  const answer = await attempt(() => link.get(["nodes", node, "subscription"], answer => v.parse(v.object({ status: text }), answer).status.toLowerCase() === "active"));
-  return "value" in answer ? answer.value : undefined;
 }

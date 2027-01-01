@@ -72,7 +72,7 @@ export class Scene {
   answer(method: string, path: string, asked: URLSearchParams): unknown {
     const own = path.startsWith("/nodes/aris/") ? this.#hosts.answer(method, path.slice(12), asked) : undefined;
     if (own !== undefined) return own;
-    const notice = path.startsWith("/cluster/") ? this.notices.answer(method, path.slice(9), asked) : undefined;
+    const notice = path.startsWith("/cluster/") ? (this.notices.answer(method, path.slice(9), asked) ?? this.#hosts.system.ofCluster(method, path.slice(9), asked)) : undefined;
     if (notice !== undefined) return notice;
     const job = path.match(/^\/cluster\/backup(?:\/([^/]+))?$/);
     if (job) return this.#ofJobs(method, job[1], asked);

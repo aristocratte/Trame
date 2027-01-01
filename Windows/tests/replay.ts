@@ -5,8 +5,8 @@ import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Bare, Beside } from "./beside.ts";
 import type { Consoles } from "./consoles.ts";
-import { Beside } from "./hosts.ts";
 import { Scene } from "./scene.ts";
 import { Refused } from "./walls.ts";
 
@@ -29,7 +29,7 @@ export async function replay(port = 0): Promise<Replay> {
     request.on("end", () => {
       const url = new URL(request.url ?? "/", "https://replay"), body = Buffer.concat(pieces).toString(), path = decodeURIComponent(url.pathname.replace("/api2/extjs", "")), method = request.method ?? "";
       seen.push({ method, path, body });
-      const give = (data: unknown) => answer.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(data instanceof Beside ? { success: 1, data: data.data, ...data.beside } : { success: 1, data }));
+      const give = (data: unknown) => answer.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(data instanceof Bare ? { data: data.data } : data instanceof Beside ? { success: 1, data: data.data, ...data.beside } : { success: 1, data }));
       const refuse = (status: number, message: string) => answer.writeHead(200).end(JSON.stringify({ success: 0, status, message, data: null }));
       if (path === "/access/domains" && method === "GET") return give(scene.people.realms.map(({ realm, type, comment }) => ({ realm, type, comment })));
       if (path === "/access/ticket") return ticket(new URLSearchParams(body), give, refuse);

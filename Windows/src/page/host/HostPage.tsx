@@ -11,6 +11,7 @@ import { HostContext } from "./host.ts";
 import { chosenHost } from "./HostFrame.tsx";
 import { NetworkPage } from "./network/NetworkPage.tsx";
 import { NotificationsPage } from "./notifications/NotificationsPage.tsx";
+import { SystemPage } from "./system/SystemPage.tsx";
 import { UpdatesPage } from "./updates/UpdatesPage.tsx";
 
 /** The page of one section of the server. When there are several hosts, the one it is about is chosen in its header. */
@@ -30,6 +31,6 @@ function Part({ section }: { section: Section }) {
     case "backups": return <BackupJobsPage />;
     case "notifications": return <NotificationsPage />;
     case "updates": return <UpdatesPage />;
-    default: return null;
+    case "system": return <SystemPage />;
   }
 }
