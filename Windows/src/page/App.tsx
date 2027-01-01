@@ -2,6 +2,7 @@ import { Clock, Plus, Server as Rack } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Server } from "../bridge.ts";
 import { Empty, Explanation, IconTile, PageHeader } from "./design/parts.tsx";
+import { ConsoleWindow, placeIn } from "./machines/console/ConsoleWindow.tsx";
 import { MachinePage } from "./machines/MachinePage.tsx";
 import { OverviewPage } from "./overview/OverviewPage.tsx";
 import { ConnectionPage } from "./servers/connection/ConnectionPage.tsx";
@@ -17,12 +18,27 @@ import { remembered, useStore } from "./store.ts";
 import { TasksPage } from "./tasks/TasksPage.tsx";
 
 const lastServer = remembered<string>("server", "");
+/** What this window is about, when it is only about one console. */
+const own = placeIn(location.hash);
+
+/** What is known of each server, and what is open on it: switching to another closes nothing. */
+const sessions = new Map<string, Session>();
+function sessionOf(server: Server): Session {
+  const known = sessions.get(server.id), session = known?.server.name === server.name ? known : new Session(server);
+  if (known !== session) known?.consoles.close();
+  sessions.set(server.id, session);
+  return session;
+}
 
 /** The servers of this computer, or the way into the first one. */
 export function App() {
   const [servers, setServers] = useState<Server[]>(), [isConnecting, setConnecting] = useState(false), chosen = useStore(lastServer);
   useEffect(() => void window.trame.servers().then(setServers), []);
   if (!servers) return null;
+  if (own) {
+    const server = servers.find(({ id }) => id === own.server);
+    return server && <ConsoleWindow server={server} machine={own.machine} />;
+  }
 
   const server = servers.find(({ id }) => id === chosen) ?? servers[0];
   const enter = async ({ id }: Server) => {
@@ -36,7 +52,7 @@ export function App() {
 
 /** What there is on the left, the page about one of them on the right. */
 function Window({ server, servers, switchTo, connect }: { server: Server; servers: Server[]; switchTo: (server: Server) => void; connect: () => void }) {
-  const session = useMemo(() => new Session(server), [server]), known = useStore(session.known), [subject, open] = useState<Subject>({ is: "server" });
+  const session = useMemo(() => sessionOf(server), [server]), known = useStore(session.known), [subject, open] = useState<Subject>({ is: "server" });
   useEffect(() => session.follow(), [session]);
   return (
     <div className={styles.window}>

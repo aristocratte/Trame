@@ -62,6 +62,26 @@ export type RootStep =
   | { kind: "code" }
   | { kind: "refused"; refusal: Refusal };
 
+/** `login`: a shell. `upgrade`: installs the updates, and asks what has to be asked. */
+export type HostProgram = "login" | "upgrade";
+/** What a console is opened on. */
+export type ConsoleTarget =
+  /** The text console of a machine, or the screen of a virtual one. @property path that of the machine */
+  | { is: "terminal" | "screen"; path: string[] }
+  /** The server itself, as root. */
+  | { is: "shell"; node: string; program: HostProgram };
+/** A conversation that stays open. @property password what a screen asks for before it shows anything, good for 30 seconds */
+export type ConsoleLine = { password: string; send(bytes: Uint8Array): void; /** For a terminal. */ resize(columns: number, rows: number): void; close(): void };
+export type ConsoleEars = {
+  /** Nothing more is taken from the machine while what it has said is still being read. */
+  hear(bytes: Uint8Array): void | Promise<void>;
+  /** With nothing when the machine has hung up by itself. */
+  end(refusal: Refusal | undefined): void;
+};
+export type ConsoleAnswer = { ok: true; line: ConsoleLine } | { ok: false; refusal: Refusal };
+/** A machine among those of all servers. */
+export type Place = { server: string; machine: number };
+
 export interface Bridge {
   system: string;
   servers(): Promise<Server[]>;
@@ -77,4 +97,10 @@ export interface Bridge {
   openLink(address: string): Promise<void>;
   /** @param path one segment each: `["nodes", "aris", "status"]` */
   call(server: string, method: Method, path: string[], parameters?: Parameters): Promise<Answer>;
+  openConsole(server: string, target: ConsoleTarget, ears: ConsoleEars): Promise<ConsoleAnswer>;
+  /** In a window of its own, or brings it to the front. */
+  showConsoleWindow(place: Place): Promise<void>;
+  closeConsoleWindow(place: Place): Promise<void>;
+  /** Told at once, then each time one comes or goes. @returns what stops it */
+  watchConsoleWindows(tell: (open: Place[]) => void): () => void;
 }

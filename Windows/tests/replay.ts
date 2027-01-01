@@ -5,11 +5,12 @@ import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Consoles } from "./consoles.ts";
 import { Scene } from "./scene.ts";
 import { Refused } from "./walls.ts";
 
 /** A Proxmox played on this computer, behind a certificate it has signed itself: real answers, and nobody's password. */
-export type Replay = { port: number; fingerprint: string; seen: { method: string; path: string; body: string }[]; tokens: Map<string, string>; close: () => Promise<void> };
+export type Replay = { port: number; fingerprint: string; seen: { method: string; path: string; body: string }[]; tokens: Map<string, string>; consoles: Consoles; close: () => Promise<void> };
 
 export const password = "pas-un-vrai-mot-de-passe", code = "123456";
 
@@ -57,10 +58,11 @@ export async function replay(port = 0): Promise<Replay> {
       }
     });
   });
+  server.on("upgrade", (request, line, head) => scene.consoles.welcome(request, line, head));
   await new Promise<void>(resolve => server.listen(port, "127.0.0.1", resolve));
   return {
-    port: (server.address() as AddressInfo).port, fingerprint: new X509Certificate(identity.cert).fingerprint256, seen, tokens,
-    close: () => new Promise(resolve => (server.close(() => resolve()), server.closeAllConnections())),
+    port: (server.address() as AddressInfo).port, fingerprint: new X509Certificate(identity.cert).fingerprint256, seen, tokens, consoles: scene.consoles,
+    close: () => new Promise(resolve => (scene.consoles.close(), server.close(() => resolve()), server.closeAllConnections())),
   };
 }
 

@@ -1,3 +1,4 @@
+import { Consoles } from "./consoles.ts";
 import { People } from "./people.ts";
 import { recorded } from "./recorded.ts";
 import { Walls } from "./walls.ts";
@@ -18,6 +19,7 @@ export class Scene {
   readonly #tasks: Entry[] = [];
   readonly #walls = new Walls();
   readonly #people = new People();
+  readonly consoles = new Consoles();
   #files: File[];
   #rank = 0;
 
@@ -80,6 +82,7 @@ export class Scene {
       case "/nodes/aris/hardware/pci": return [{ id: "0000:00:02.0", vendor_name: "Intel Corporation", device_name: "UHD Graphics 630" }, { id: "0000:00:1f.6", vendor_name: "Intel Corporation", device_name: "Ethernet Connection" }];
       case "/nodes/aris/hardware/usb": return [{ vendid: "1a86", prodid: "7523", class: 0, manufacturer: "QinHeng", product: "USB Serial" }];
       case "/nodes/aris/vzdump/extractconfig": return Object.entries(this.#guests.get("109")!.config).map(([name, value]) => `${name}: ${value}`).join("\n");
+      case "/nodes/aris/termproxy": return this.consoles.pass("terminal", "aris");
       case "/nodes/aris/vzdump": return this.#begin("vzdump", asked.get("vmid") ?? "", ["INFO: starting new backup job", "INFO:  34% (11.0 GiB of 32.0 GiB) in 21s, read: 512.0 MiB/s, write: 180.1 MiB/s"]);
       default: return path.startsWith("/cluster/mapping/") ? [] : undefined;
     }
@@ -124,8 +127,11 @@ export class Scene {
       guest.parent = name;
       return this.#begin(`${family}snapshot`, id);
     }
+    if (part === "termproxy" || part === "vncproxy") return this.consoles.pass(part === "termproxy" ? "terminal" : "screen", String(state.name));
     if (part.startsWith("status/") && method === "POST") {
       const action = part.slice(7), isOff = ["shutdown", "stop"].includes(action);
+      // What was waiting for a start has it.
+      if (action !== "suspend" && action !== "resume") guest.config = { ...guest.next };
       setTimeout(() => Object.assign(state, { status: isOff ? "stopped" : action === "suspend" ? "paused" : "running", uptime: isOff ? 0 : 4 }), 900).unref();
       return this.#begin(`${family}${action}`, id);
     }
@@ -146,7 +152,7 @@ export class Scene {
       case "agent/get-osinfo": return { result: { "pretty-name": "Debian GNU/Linux 13 (trixie)", "kernel-release": "6.12.48-amd64" } };
       case "agent/get-fsinfo": return { result: [{ mountpoint: "/", type: "ext4", "used-bytes": 21.4e9, "total-bytes": 84e9 }, { mountpoint: "/boot/efi", type: "vfat", "used-bytes": 9e6, "total-bytes": 1.3e8 }] };
       case "agent/get-users": return { result: [] };
-      case "status/current": return { ...state, swap: 4.2e7, maxswap: 5.3e8 };
+      case "status/current": return { ...state, serial: guest.config.serial0 ? 1 : undefined, swap: 4.2e7, maxswap: 5.3e8 };
       case "monitor": return "VM status: running\r\n";
       case "": return method === "DELETE" ? this.#begin(`${family}destroy`, id) : [];
       case "cloudinit": return null;

@@ -23,7 +23,7 @@ export class Store<Value> {
   };
 }
 
-export const useStore = <Value>(store: Store<Value>): Value => useSyncExternalStore(store.watch, store.get);
+export const useStore = <Value>(store: Pick<Store<Value>, "get" | "watch">): Value => useSyncExternalStore(store.watch, store.get);
 
 /** What this computer remembers of how the page was left. */
 export function remembered<Value extends string>(key: string, usual: Value): Store<Value> {

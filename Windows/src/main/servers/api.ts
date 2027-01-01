@@ -35,6 +35,11 @@ export class Api {
     return open(status, body);
   }
 
+  /** A conversation that stays open. */
+  converse(path: string[], parameters: Parameters): ReturnType<Line["converse"]> {
+    return this.#line.converse(`/api2/json${path.map(part => `/${encodeURIComponent(part)}`).join("")}?${new URLSearchParams(parameters).toString()}`, this.#credential);
+  }
+
   close(): void {
     this.#line.close();
   }

@@ -9,6 +9,7 @@ import { updated } from "../tasks/task.ts";
 import { AccessPage } from "./access/AccessPage.tsx";
 import { BackupsPage } from "./backups/BackupsPage.tsx";
 import { ChangesBar } from "./ChangesBar.tsx";
+import { ConsolePage } from "./console/ConsolePage.tsx";
 import { MachineContext, useMachine, useMachineOf } from "./context.ts";
 import { failureOf, valueOf } from "./file.ts";
 import { FirewallPage } from "./firewall/FirewallPage.tsx";
@@ -30,7 +31,7 @@ export function MachinePage({ session, cluster, machine, subject, open }: Props)
   return (
     <MachineContext value={target}>
       <Spotlight value={useSpotlight(subject)}>
-        <Page part={`${machine.id} ${tab}`} isFilled={tab === "tasks"} header={<MachineHeader key={machine.id} />}>
+        <Page part={`${machine.id} ${tab}`} isFilled={tab === "tasks" || tab === "console"} header={<MachineHeader key={machine.id} />}>
           {job?.failure && <RefusalNotice dismiss={() => session.dismissFailure(machine.id)}>{`${titleOf(job.job)}\u00A0: ${job.failure}`}</RefusalNotice>}
           <Part tab={tab} task={subject.task} />
         </Page>
@@ -54,6 +55,7 @@ function useSpotlight(subject: Extract<Subject, { is: "machine" }>): string | un
 function Part({ tab, task }: { tab: MachineTab; task: string | undefined }) {
   switch (tab) {
     case "summary": return <MachineSummary />;
+    case "console": return <ConsolePage />;
     case "hardware": return <HardwarePage />;
     case "options": return <OptionsPage />;
     case "snapshots": return <SnapshotsPage />;
@@ -61,7 +63,6 @@ function Part({ tab, task }: { tab: MachineTab; task: string | undefined }) {
     case "firewall": return <FirewallPage />;
     case "access": return <AccessPage />;
     case "tasks": return <MachineTasks opened={task} />;
-    default: return null;
   }
 }
 

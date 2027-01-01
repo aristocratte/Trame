@@ -1,5 +1,15 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { Bridge } from "./bridge.ts";
+import type { Bridge, ConsoleEars, Place, Refusal } from "./bridge.ts";
+
+const ears = new Map<string, ConsoleEars>();
+ipcRenderer.on("console", async (_, id: string, bytes: Uint8Array) => {
+  await ears.get(id)?.hear(bytes);
+  ipcRenderer.send("consoleRead", id, bytes.length);
+});
+ipcRenderer.on("consoleEnd", (_, id: string, refusal: Refusal | undefined) => {
+  ears.get(id)?.end(refusal);
+  ears.delete(id);
+});
 
 const bridge: Bridge = {
   system: process.platform,
@@ -13,6 +23,30 @@ const bridge: Bridge = {
   leaveRoot: server => ipcRenderer.invoke("leaveRoot", server),
   openLink: address => ipcRenderer.invoke("openLink", address),
   call: (server, method, path, parameters) => ipcRenderer.invoke("call", server, method, path, parameters),
+  openConsole: async (server, target, own) => {
+    const id = crypto.randomUUID();
+    ears.set(id, own);
+    const answer = (await ipcRenderer.invoke("openConsole", server, id, target)) as { ok: true; password: string } | { ok: false; refusal: Refusal };
+    if (!answer.ok) {
+      ears.delete(id);
+      return answer;
+    }
+    return {
+      ok: true,
+      line: {
+        password: answer.password, send: bytes => ipcRenderer.send("consoleSend", id, bytes), resize: (columns, rows) => ipcRenderer.send("consoleResize", id, columns, rows),
+        close: () => ipcRenderer.send("consoleClose", id),
+      },
+    };
+  },
+  showConsoleWindow: place => ipcRenderer.invoke("showConsoleWindow", place),
+  closeConsoleWindow: place => ipcRenderer.invoke("closeConsoleWindow", place),
+  watchConsoleWindows: tell => {
+    const hear = (_: unknown, open: Place[]) => tell(open);
+    ipcRenderer.on("consoleWindows", hear);
+    void (ipcRenderer.invoke("consoleWindows") as Promise<Place[]>).then(tell);
+    return () => void ipcRenderer.off("consoleWindows", hear);
+  },
 };
 
 contextBridge.exposeInMainWorld("trame", bridge);

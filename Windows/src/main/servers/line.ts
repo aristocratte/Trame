@@ -2,6 +2,7 @@ import https from "node:https";
 import { isIP } from "node:net";
 import type { Duplex } from "node:stream";
 import tls from "node:tls";
+import WebSocket from "ws";
 import type { Certificate, Method, Refusal } from "../../bridge.ts";
 import type { Address } from "./address.ts";
 
@@ -66,6 +67,21 @@ export class Line {
       request.on("timeout", () => request.destroy(new Refused({ kind: "unreachable", message: words.ETIMEDOUT })));
       request.on("error", error => reject(request.reusedSocket && (error as NodeJS.ErrnoException).code === "ECONNRESET" ? new Dropped({ kind: "unreachable", message: words.ECONNRESET }) : asRefusal(error)));
       request.end(body);
+    });
+  }
+
+  /** The same way in, for a conversation that stays open. Open once it is given back. */
+  converse(path: string, headers: Record<string, string>): Promise<WebSocket> {
+    return new Promise((resolve, reject) => {
+      const { host, port } = this.#address, socket = new WebSocket(`wss://${host.includes(":") ? `[${host}]` : host}:${port}${path}`, { agent: this.#agent, headers, perMessageDeflate: false, handshakeTimeout: 15_000 });
+      // What the machine says first comes with the answer: it waits for somebody to hear it.
+      socket.once("open", () => (socket.pause(), resolve(socket)));
+      socket.once("unexpected-response", (_, { statusCode = 0 }) => {
+        socket.terminate();
+        // The account was good enough for the ticket a moment ago.
+        reject(new Refused({ kind: "rejected", message: statusCode === 401 ? "La console a mis trop de temps à s’ouvrir." : "Ce qui se trouve devant Proxmox, un proxy sans doute, ne laisse pas passer les WebSockets." }));
+      });
+      socket.on("error", error => reject(asRefusal(error)));
     });
   }
 

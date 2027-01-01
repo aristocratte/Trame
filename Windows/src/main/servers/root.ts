@@ -30,6 +30,16 @@ export class Root {
     }
   }
 
+  /** For what a token would be let into without being root. */
+  only<Value>(reason: string, ask: (as: Api) => Promise<Value>): Promise<Value> {
+    let isAsked = false;
+    return this.letIn(as => {
+      if (isAsked) return ask(as);
+      isAsked = true;
+      throw new Refused({ kind: "rootOnly", message: reason });
+    });
+  }
+
   enter(password: string): Promise<RootStep> {
     return this.#try({ username: "root@pam", password });
   }

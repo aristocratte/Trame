@@ -1,4 +1,4 @@
-import type { Method, Parameters, Refusal } from "../../bridge.ts";
+import type { ConsoleAnswer, ConsoleEars, ConsoleTarget, Method, Parameters, Refusal } from "../../bridge.ts";
 import { Store } from "../store.ts";
 
 /** Why something could not be read, or done. */
@@ -40,6 +40,11 @@ export class Link {
     if (answer.ok) return answer.data;
     if (answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message))) return this.send(method, path, parameters);
     throw new Unread(answer.refusal);
+  }
+
+  async openConsole(target: ConsoleTarget, ears: ConsoleEars): Promise<ConsoleAnswer> {
+    const answer = await window.trame.openConsole(this.server, target, ears);
+    return !answer.ok && answer.refusal.kind === "rootOnly" && (await this.#askForRoot(answer.refusal.message)) ? this.openConsole(target, ears) : answer;
   }
 
   async leaveRoot(): Promise<void> {

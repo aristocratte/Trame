@@ -1,4 +1,5 @@
 import type { Refusal, Server } from "../../bridge.ts";
+import { Consoles } from "../consoles/consoles.ts";
 import { MachineFile } from "../machines/file.ts";
 import { busyMachine, type Job, launch, leavesOn } from "../machines/jobs.ts";
 import { addressesOf, endOf, interrupt, readingCluster, readingHost, recentTasks, unplannedMachines } from "../proxmox/calls.ts";
@@ -34,6 +35,7 @@ export class Session {
   readonly server: Server;
   readonly link: Link;
   readonly known = new Store<Known>({ cluster: undefined, tasks: [], failure: undefined, hosts: {}, offers: {}, addresses: {}, unplanned: undefined, jobs: {}, endedJobs: {} });
+  readonly consoles = new Consoles(this);
   /** What is being changed in each machine. It does not go away with the page. */
   readonly #files = new Map<number, MachineFile>();
   /** A machine that has just been turned on or off is only listed so a few seconds later. */
