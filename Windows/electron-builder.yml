@@ -1,0 +1,26 @@
+appId: com.aris.trame
+productName: Trame
+directories:
+  output: release
+# All that runs is in there: nothing is left to look for in `node_modules`.
+files:
+  - dist
+  - "!dist/**/*.map"
+  - "!node_modules"
+npmRebuild: false
+electronLanguages: [fr, en-US]
+# The program only runs what it was built with, and only as itself.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  target: nsis
+  icon: ../design/logo/icone.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  language: "1036"
+  artifactName: Trame-${version}-installeur.${ext}

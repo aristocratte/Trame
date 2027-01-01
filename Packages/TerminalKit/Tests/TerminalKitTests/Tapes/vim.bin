@@ -1,0 +1,62 @@
+[?1049h[>4;2m[?1h=[?2004h[1;30r[?12h[?12l[22;2t[22;1t[27m[23m[29m[m[H[2J[?25l[30;1H"code.py" 13 lines, 333 bytes[2;1H▽[6n[2;1H  [3;1HPzz\[0%m[6n[3;1H           [1;1H[>c[1;1H[38;5;130m  1 [m[34m#!/usr/bin/env python3[m
+[38;5;130m  2 [m[31m"""A file with colours."""[m[2;31H[K[3;1H[38;5;130m  3 [m[35mimport[m os[3;14H[K[4;1H[38;5;130m  4 
+  5 class[m [32mMachine[m([36mobject[m):
+[38;5;130m  6 [m    [38;5;130mdef[m [36m__init__[m([36mself[m, name, cores=[31m2[m):
+[38;5;130m  7 [m[8C[36mself[m.name = name   [34m# its name[m
+[38;5;130m  8 [m[8C[36mself[m.cores = cores
+[38;5;130m  9 
+ 10 [m    [38;5;130mdef[m [36mstart[m([36mself[m):
+[38;5;130m 11 [8Cfor[m core [38;5;130min[m [36mrange[m([36mself[m.cores):
+[38;5;130m 12 [m[12C[36mprint[m([31m"starting %s on core %d"[m % ([36mself[m.name, core))
+[38;5;130m 13 [8Creturn[m [36mTrue[m
+[94m~                                                                                                   [15;1H~                                                                                                   [16;1H~                                                                                                   [17;1H~                                                                                                   [18;1H~                                                                                                   [19;1H~                                                                                                   [20;1H~                                                                                                   [21;1H~                                                                                                   [22;1H~                                                                                                   [23;1H~                                                                                                   [24;1H~                                                                                                   [25;1H~                                                                                                   [26;1H~                                                                                                   [27;1H~                                                                                                   [28;1H~                                                                                                   [29;1H~                                                                                                   [m[30;83H1,1[11CAll[1;5H[?25h[?4m[?25l[30;73H5j[1;5H[30;73H  [6;5H[30;83H6[6;5H[?25h[?25l[30;1H[1m-- INSERT --[m[30;14H[K[30;83H7,1[11CTop[30;1H[K[7;24H[7;29r[7;1H[L[1;30r[7;1H[38;5;130m  7 [mhello world [35mfrom[m vim[8;3H[38;5;130m8
+  9
+ 10
+ 11
+ 12
+ 13
+ 14[m[30;1H[1m-- INSERT --[m[70C7,21[10CAll[7;25H[30;73H^[[7;24H[?25h[?25l[30;73H  [7;25H[30;1H[K[30;83H7,20[10CAll[7;24H[?25h[?25l[30;73Hp[7;24H[30;73H [8;5H[8;29r[8;1H[L[1;30r[8;1H[38;5;130m  8 [mhello world [35mfrom[m vim[9;3H[38;5;130m9
+ 10
+ 11
+ 12
+ 13
+ 14
+ 15[m[30;83H[K[30;83H8,1[11CAll[8;5H[?25h[?25l[30;73H3dd[8;5H[30;1H3 fewer lines[30;73H[K[8;5H[8;29r[8;1H[3M[1;30r[8;2H[38;5;130m 8
+  9
+ 10
+ 11
+ 12[m[27;1H[94m~                                                                                                   [28;1H~                                                                                                   [29;1H~                                                                                                   [m[30;1H[K[30;83H8,0-1[9CAll3 fewer lines[30;83H[K[30;83H8,0-1[9CAll[8;5H[?25h[?25l[30;73Hu[8;5H[30;3Hmore lines; before #3  0 seconds ago[30;73H[K[8;5H[8;29r[8;1H[3L[1;30r[8;1H[38;5;130m  8 [mhello world [35mfrom[m vim
+[38;5;130m  9 [m[8C[36mself[m.name = name   [34m# its name[m
+[38;5;130m 10 [m[8C[36mself[m.cores = cores[11;2H[38;5;130m11
+ 12
+ 13
+ 14
+ 15[m[30;1H[K[30;83H8,1[11CAll3 more lines; before #3  0 seconds ago[30;83H[K[30;83H8,1[11CAll[8;5H[?25h[?25l[30;1H[K[30;1H:split long.txt"long.txt" [30;12H[K[30;12H400L, 35492B[1;5H0001  The quick brown fox jumps over the lazy dog, then says: "line 1 of a long file".[2;5H0002  The quick brown fox jumps over the lazy dog, then says: "line 2 of a long file".[3;5H0003  The quick brown fox jumps over the lazy dog, then says: "line 3 of a long file".[4;5H0004  The quick brown fox jumps over the lazy dog, then says: "line 4 of a long file".[5;5H0005  The quick brown fox jumps over the lazy dog, then says: "line 5 of a long file".[6;5H0006  The quick brown fox jumps over the lazy dog, then says: "line 6 of a long file".[7;5H0007  The quick brown fox jumps over the lazy dog, then says: "line 7 of a long file".[8;5H0008  The quick brown fox jumps over the lazy dog, then says: "line 8 of a long file".[9;5H0009  The quick brown fox jumps over the lazy dog, then says: "line 9 of a long file".[10;5H0010  The quick brown fox jumps over the lazy dog, then says: "line 10 of a long file".[11;5H0011  The quick brown fox jumps over the lazy dog, then says: "line 11 of a long file".[12;5H0012  The quick brown fox jumps over the lazy dog, then says: "line 12 of a long file".[13;5H0013  The quick brown fox jumps over the lazy dog, then says: "line 13 of a long file".[14;5H0014  The quick brown fox jumps over the lazy dog, then says: "line 14 of a long file".
+[1m[7mlong.txt                                                                          1,1            Top[m[16;1H[38;5;130m  5 class[m [32mMachine[m([36mobject[m):[16;27H[K[17;1H[38;5;130m  6 [m    [38;5;130mdef[m [36m__init__[m([36mself[m, name, cores=[31m2[m):[17;43H[K[18;1H[38;5;130m  7 [mhello world [35mfrom[m vim[18;25H[K[19;1H[38;5;130m  8 [mhello world [35mfrom[m vim[19;25H[K[20;1H[38;5;130m  9 [m        [36mself[m.name = name   [34m# its name[m[20;42H[K[21;1H[38;5;130m 10 [m        [36mself[m.cores = cores[21;31H[K[22;1H[38;5;130m 11 [m[22;5H[K[23;1H[38;5;130m 12 [m    [38;5;130mdef[m [36mstart[m([36mself[m):[23;25H[K[24;1H[38;5;130m 13 [m        [38;5;130mfor[m core [38;5;130min[m [36mrange[m([36mself[m.cores):[24;43H[K[25;1H[38;5;130m 14 [m            [36mprint[m([31m"starting %s on core %d"[m % ([36mself[m.name, core))[25;68H[K[26;1H[38;5;130m 15 [m        [38;5;130mreturn[m [36mTrue[m[26;24H[K[29;1H[7mcode.py [+]                                                                       8,1            Bot[1;5H[?25h[?25l[m[30;90H20^D[1;5H[30;90H    [1;5H[1;2H[38;5;130m15[m[3C15[65C5 of a long file".[2;2H[38;5;130m16[m[3C16[64C16 of a long file".[3;2H[38;5;130m17[m[3C17[64C17 of a long file".[4;2H[38;5;130m18[m[3C18[64C18 of a long file".[5;2H[38;5;130m19[m[3C19[64C19 of a long file".[6;2H[38;5;130m20[m[3C20[64C20 of a long file".[7;2H[38;5;130m21[m[3C21[64C21 of a long file".[8;2H[38;5;130m22[m[3C22[64C22 of a long file".[9;2H[38;5;130m23[m[3C23[64C23 of a long file".[10;2H[38;5;130m24[m[3C24[64C24[11;2H[38;5;130m25[m[3C25[64C25[12;2H[38;5;130m26[m[3C26[64C26[13;2H[38;5;130m27[m[3C27[64C27[14;2H[38;5;130m28[m[3C28[64C28[15;84H[1m[7m5,1[11C 3%[1;5H[?25h[?25l[m[30;1H[K[30;1H/line 200[1;1H[38;5;130m194[m[2C194[65C94 of a long file".
+[38;5;130m195[m[2C195[65C95 of a long file".
+[38;5;130m196[m[2C196[65C96 of a long file".
+[38;5;130m197[m[2C197[65C97 of a long file".
+[38;5;130m198[m[2C198[66C8 of a long file".
+[38;5;130m199[m[2C199[64C199 of a long file".
+[38;5;130m200[m[2C200[65C00 of a long file".
+[38;5;130m201[m[2C201[65C01 of a long file".
+[38;5;130m202[m[2C202[65C02 of a long file".
+[38;5;130m203[m[2C203[65C03 of a long file".
+[38;5;130m204[m[2C204[65C04 of a long file".
+[38;5;130m205[m[2C205[65C05 of a long file".
+[38;5;130m206[m[2C206[65C06 of a long file".
+[38;5;130m207[m[2C207[65C07 of a long file".[15;83H[1m[7m200,64[9C50%[7;68H[?25h[?25l[m[30;90Hzz[7;68H[30;90H  [7;68H[?25h[?25l[30;90H^F[7;68H[30;90H  [1;5H[1;14r[1;1H[12M[1;30r[3;1H[38;5;130m208 [m0208  The quick brown fox jumps over the lazy dog, then says: "line 208 of a long file".
+[38;5;130m209 [m0209  The quick brown fox jumps over the lazy dog, then says: "line 209 of a long file".
+[38;5;130m210 [m0210  The quick brown fox jumps over the lazy dog, then says: "line 210 of a long file".
+[38;5;130m211 [m0211  The quick brown fox jumps over the lazy dog, then says: "line 211 of a long file".
+[38;5;130m212 [m0212  The quick brown fox jumps over the lazy dog, then says: "line 212 of a long file".
+[38;5;130m213 [m0213  The quick brown fox jumps over the lazy dog, then says: "line 213 of a long file".
+[38;5;130m214 [m0214  The quick brown fox jumps over the lazy dog, then says: "line 214 of a long file".
+[38;5;130m215 [m0215  The quick brown fox jumps over the lazy dog, then says: "line 215 of a long file".
+[38;5;130m216 [m0216  The quick brown fox jumps over the lazy dog, then says: "line 216 of a long file".
+[38;5;130m217 [m0217  The quick brown fox jumps over the lazy dog, then says: "line 217 of a long file".
+[38;5;130m218 [m0218  The quick brown fox jumps over the lazy dog, then says: "line 218 of a long file".
+[38;5;130m219 [m0219  The quick brown fox jumps over the lazy dog, then says: "line 219 of a long file".[30;1H[K[15;85H[1m[7m6,1  [9C3%[1;5H[?25h[?25l[m[30;90H^Wj[1;5H[30;90H   [19;5H[15;1H[7mlong.txt[m[1m[7m [m[7m                                                                          206,1          53%[m[29;1H[1m[7mcode.py [+]                                                                       8,1            Bot[19;5H[?25h[?25l[16;28r[m[16;1H[4L[1;30r[16;1H[38;5;130m  1 [m[34m#!/usr/bin/env python3[m
+[38;5;130m  2 [m[31m"""A file with colours."""[m
+[38;5;130m  3 [m[35mimport[m os
+[38;5;130m  4 [m[29;83H[1m[7m1,[13CTop[16;5H[?25h[?25l[m[30;1H[1m-- INSERT --[m[30;1H[K[16;11H[34m voila[m[16;12H[K[17;5H[34m#!/usr/bin/env python3[m[17;27H[K[18;5H[31m"""A file with colours."""[m[19;5H[35mimport[m os[20;5H[K[21;5H[38;5;130mclass[m [32mMachine[m([36mobject[m):[21;28H[K[22;5H    [38;5;130mdef[m [36m__init__[m([36mself[m, name, cores=[31m2[m):[24;5Hhello world [35mfrom[m vim[24;25H[K[25;18Hname = name   [34m# its name[m[26;13H[36mself[m.cores = cores[27;9H[K[28;9H[38;5;130mdef[m [36mstart[m([36mself[m):[28;25H[K[30;1H[1m-- INSERT --[16;12H[m[30;90H^[[16;11H[?25h

@@ -1,0 +1,262 @@
+.sidebar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 244px;
+  padding-top: 10px;
+  -webkit-app-region: drag;
+
+  & button {
+    -webkit-app-region: no-drag;
+  }
+}
+
+:global([data-system="darwin"]) .sidebar {
+  padding-top: 44px;
+}
+
+.scroller {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 10px 10px 12px;
+}
+
+.foot {
+  padding: 8px 10px 12px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+}
+
+.switcher {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 7px;
+  border-radius: 10px;
+  transition: background-color var(--hover);
+
+  &:hover,
+  &:has(+ :popover-open) {
+    background: var(--block);
+  }
+
+  & svg {
+    color: var(--secondary);
+  }
+}
+
+.emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+
+  & svg {
+    color: var(--on-accent);
+  }
+}
+
+.name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+
+  & > :first-child {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  & > :nth-child(2) {
+    font-size: 12px;
+    color: var(--danger);
+  }
+}
+
+.menu {
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
+  width: 330px;
+  margin: 6px 0 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--block);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  translate: 0 -4px;
+  transition: opacity var(--hover), translate var(--hover), display var(--hover) allow-discrete, overlay var(--hover) allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+    translate: 0 0;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 10px;
+  transition: background-color var(--hover);
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  & > :last-child:is(svg) {
+    margin-left: auto;
+    color: var(--accent);
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-left: 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+
+  & svg {
+    transition: rotate var(--layout);
+  }
+
+  &[aria-expanded="true"] svg {
+    rotate: 90deg;
+  }
+}
+
+.folded {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--layout), visibility var(--layout);
+
+  & > div {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  [aria-expanded="true"] + & {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+
+/* The machine on show and its sections, on one ground. */
+.opened {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 3px 0;
+  padding: 5px;
+  border-radius: 14px;
+  background: light-dark(#dfdfe3, #18181a);
+}
+
+.head {
+  color: var(--ink) !important;
+}
+
+.row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-weight: 500;
+  color: var(--secondary);
+  white-space: nowrap;
+  transition: background-color var(--hover), color var(--hover);
+
+  & svg {
+    flex: none;
+    width: 18px;
+    color: var(--tint, var(--muted));
+    transition: color var(--state);
+  }
+
+  & span:first-of-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  & i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  & span:last-of-type:not(:first-of-type) {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    color: var(--ink);
+    background: var(--row-hover);
+  }
+
+  &[aria-current="page"] {
+    color: var(--ink);
+    background: var(--row);
+
+    & svg {
+      color: var(--tint, var(--ink));
+    }
+  }
+
+  & span:last-of-type:not(:first-of-type) {
+    color: var(--secondary);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}

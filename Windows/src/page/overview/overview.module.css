@@ -1,0 +1,234 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--well);
+  transition: background-color var(--hover);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--color);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--state);
+  }
+
+  &:hover {
+    background: var(--control);
+  }
+
+  &[aria-pressed="true"]::after {
+    opacity: 1;
+  }
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  font-weight: 500;
+  color: var(--secondary);
+  transition: color var(--hover);
+
+  .figure:hover &,
+  [aria-pressed="true"] & {
+    color: var(--ink);
+  }
+
+  & svg {
+    transition: color var(--state);
+  }
+
+  [aria-pressed="true"] & svg {
+    color: var(--color);
+  }
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--block);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  & strong {
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  & span {
+    font-size: 12px;
+    color: var(--secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max(316px, calc((100% - 12px) / 3));
+  gap: 12px;
+}
+
+.room {
+  flex: 0 1 180px;
+  min-width: 48px;
+}
+
+.share {
+  width: 48px;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  container-type: inline-size;
+}
+
+.heads,
+.machine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 140px 190px 104px 104px;
+  align-items: center;
+  column-gap: 18px;
+}
+
+.heads {
+  height: 26px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--secondary);
+
+  & button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    & svg {
+      opacity: 0;
+    }
+
+    &[aria-pressed="true"] {
+      color: var(--ink);
+
+      & svg {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+.machine {
+  width: calc(100% + 20px);
+  height: 54px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  transition: background-color var(--hover);
+
+  &:hover {
+    background: var(--well);
+  }
+
+  /* Figures stand under each other. A hyphen as wide as a figure would pull names apart. */
+  & > :not(.who) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.who {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  & > span:last-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    & b {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & small {
+      font-size: 12px;
+      color: var(--secondary);
+    }
+  }
+}
+
+.faint {
+  color: var(--secondary);
+}
+
+.measure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  & > span {
+    flex: none;
+    width: var(--room);
+  }
+
+  & > canvas {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* The widths under which a column steps aside. */
+@container (width < 940px) {
+  .heads,
+  .machine {
+    grid-template-columns: minmax(0, 1fr) 104px 140px 190px 104px;
+
+    & > :nth-child(6) {
+      display: none;
+    }
+  }
+}
+
+@container (width < 840px) {
+  .heads,
+  .machine {
+    grid-template-columns: minmax(0, 1fr) 104px 140px 190px;
+
+    & > :nth-child(5) {
+      display: none;
+    }
+  }
+}
+
+@container (width < 720px) {
+  .heads,
+  .machine {
+    grid-template-columns: minmax(0, 1fr) 140px 190px;
+
+    & > :nth-child(2) {
+      display: none;
+    }
+  }
+}

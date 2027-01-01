@@ -1,0 +1,86 @@
+import { Clock, Plus, Server as Rack } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { Server } from "../bridge.ts";
+import { Empty, Explanation, IconTile, PageHeader } from "./design/parts.tsx";
+import { MachinePage } from "./machines/MachinePage.tsx";
+import { OverviewPage } from "./overview/OverviewPage.tsx";
+import { ConnectionPage } from "./servers/connection/ConnectionPage.tsx";
+import { RootSheet } from "./servers/RootSheet.tsx";
+import { explain } from "./servers/refusal.ts";
+import { type Known, Session } from "./servers/session.ts";
+import { Page } from "./shell/Page.tsx";
+import type { Subject } from "./shell/place.ts";
+import { Sidebar } from "./shell/Sidebar.tsx";
+import { sectionWords } from "./shell/sections.ts";
+import styles from "./shell/window.module.css";
+import { remembered, useStore } from "./store.ts";
+import { TasksPage } from "./tasks/TasksPage.tsx";
+
+const lastServer = remembered<string>("server", "");
+
+/** The servers of this computer, or the way into the first one. */
+export function App() {
+  const [servers, setServers] = useState<Server[]>(), [isConnecting, setConnecting] = useState(false), chosen = useStore(lastServer);
+  useEffect(() => void window.trame.servers().then(setServers), []);
+  if (!servers) return null;
+
+  const server = servers.find(({ id }) => id === chosen) ?? servers[0];
+  const enter = async ({ id }: Server) => {
+    setServers(await window.trame.servers());
+    lastServer.set(id);
+    setConnecting(false);
+  };
+  if (!server || isConnecting) return <ConnectionPage enter={enter} leave={server && (() => setConnecting(false))} />;
+  return <Window key={server.id} server={server} servers={servers} switchTo={({ id }) => lastServer.set(id)} connect={() => setConnecting(true)} />;
+}
+
+/** What there is on the left, the page about one of them on the right. */
+function Window({ server, servers, switchTo, connect }: { server: Server; servers: Server[]; switchTo: (server: Server) => void; connect: () => void }) {
+  const session = useMemo(() => new Session(server), [server]), known = useStore(session.known), [subject, open] = useState<Subject>({ is: "server" });
+  useEffect(() => session.follow(), [session]);
+  return (
+    <div className={styles.window}>
+      <Sidebar session={session} servers={servers} subject={subject} open={open} switchTo={switchTo} connect={connect} />
+      <div className={styles.strip} />
+      <RootSheet link={session.link} server={server.name} />
+      <main className={styles.pane}>{known.cluster ? <PageAbout session={session} known={{ ...known, cluster: known.cluster }} subject={subject} open={open} /> : <Waiting server={server} known={known} />}</main>
+    </div>
+  );
+}
+
+function PageAbout({ session, known, subject, open }: { session: Session; known: Known & { cluster: NonNullable<Known["cluster"]> }; subject: Subject; open: (subject: Subject) => void }) {
+  const { cluster } = known;
+  switch (subject.is) {
+    case "machine": {
+      const machine = cluster.machines.find(({ id }) => id === subject.id);
+      if (!machine) break;
+      return <MachinePage session={session} cluster={cluster} machine={machine} subject={subject} open={open} />;
+    }
+    case "storage": {
+      const storage = cluster.storages.find(({ id }) => id === subject.id);
+      if (storage) return <Later icon={Rack} title={storage.name} facts={[`sur ${storage.node}`]} />;
+      break;
+    }
+    case "host": return <Later icon={sectionWords[subject.section].icon} title={sectionWords[subject.section].title} facts={[session.server.name]} />;
+    case "tasks": return <TasksPage link={session.link} tasks={known.tasks} cluster={cluster} opened={subject.task} open={open} />;
+    case "newMachine": return <Later icon={Plus} title="Nouvelle machine" facts={[session.server.name]} />;
+  }
+  // Something that has just been deleted leaves the server in its place.
+  return <OverviewPage session={session} known={known} cluster={cluster} open={open} />;
+}
+
+/** A page this version does not have yet. */
+const Later = ({ icon, tint, ...header }: { icon: typeof Rack; tint?: string | undefined; title: string; state?: { text: string; tint: string }; facts: string[] }) => (
+  <Page header={<PageHeader tile={<IconTile icon={icon} tint={tint} side={42} />} {...header} />}>
+    <Empty icon={Clock} text="Cette page n’est pas encore dans la version Windows" />
+  </Page>
+);
+
+/** In place of the pages of a server that has not answered yet. They come by themselves. */
+const Waiting = ({ server, known: { failure } }: { server: Server; known: Known }) => (
+  <Page
+    header={<PageHeader tile={<IconTile icon={Rack} tint={failure && "var(--danger)"} side={42} />} title={server.name} state={failure ? { text: "Injoignable", tint: "var(--danger)" } : undefined} facts={[server.address, server.user]} />}
+  >
+    {failure && <Explanation>{explain(failure)}</Explanation>}
+  </Page>
+);

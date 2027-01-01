@@ -1,0 +1,115 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--hover), color var(--hover), scale var(--hover);
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  &:disabled {
+    color: var(--muted);
+    background: var(--control);
+  }
+}
+
+.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+
+  &:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.secondary {
+  background: var(--control);
+
+  &:hover {
+    background: var(--control-hover);
+  }
+}
+
+.quiet {
+  color: var(--secondary);
+
+  &:hover {
+    color: var(--ink);
+    background: var(--control);
+  }
+}
+
+.danger {
+  color: light-dark(#fff, #210604);
+  background: var(--danger);
+
+  &:hover {
+    background: color-mix(in oklab, var(--danger), var(--ink) 15%);
+  }
+}
+
+/* The one thing to press on a page: as wide as the fields above it, and as tall. */
+.wide {
+  flex: 1;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+
+  &:active:not(:disabled) {
+    scale: 0.99;
+  }
+}
+
+.segments {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--control);
+  isolation: isolate;
+
+  & button {
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: color var(--state);
+
+    &:hover,
+    &[aria-checked="true"] {
+      color: var(--ink);
+    }
+
+    &[aria-checked="true"] {
+      anchor-name: --chosen;
+    }
+  }
+}
+
+.thumb {
+  position: absolute;
+  position-anchor: --chosen;
+  z-index: -1;
+  top: anchor(top);
+  left: anchor(left);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  border-radius: 6px;
+  background: var(--thumb);
+  transition: left var(--state), width var(--state);
+}
+
+.scope {
+  position: relative;
+  anchor-scope: --chosen;
+}

@@ -1,0 +1,73 @@
+name: Trame
+options:
+  deploymentTarget:
+    macOS: "26.0"
+  developmentLanguage: fr
+  createIntermediateGroups: true
+packages:
+  ProxmoxKit:
+    path: Packages/ProxmoxKit
+  TerminalKit:
+    path: Packages/TerminalKit
+  RemoteScreenKit:
+    path: Packages/RemoteScreenKit
+targets:
+  Trame:
+    type: application
+    platform: macOS
+    sources: [App, Resources]
+    dependencies:
+      - package: ProxmoxKit
+      - package: TerminalKit
+      - package: RemoteScreenKit
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Trame
+        LSApplicationCategoryType: public.app-category.developer-tools
+        # The menus of the system follow.
+        CFBundleLocalizations: [fr]
+        NSLocalNetworkUsageDescription: Trame se connecte à vos serveurs Proxmox sur ce réseau.
+        # Homelab hosts are bare IP addresses with self-signed certificates, which ATS cannot describe.
+        # ProxmoxKit only speaks HTTPS and pins the certificate the person accepted.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    entitlements:
+      path: App/Trame.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        # An installer of this Mac, sent to a storage.
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aris.trame
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: 6.0
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: 4K44N2RYF6
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme:
+      testTargets: [TrameTests]
+  TrameTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: Trame
+      - package: ProxmoxKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aris.trame.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 6.0
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: 4K44N2RYF6

@@ -1,0 +1,172 @@
+.halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 20px 36px;
+  align-items: start;
+
+  & > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The name of an editor that is not a row. */
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  font-weight: 500;
+}
+
+.boot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  background: var(--block);
+
+  & > span {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+
+    & b {
+      font-weight: 500;
+    }
+
+    & small {
+      font-size: 13px;
+      color: var(--secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  & > button:first-of-type {
+    margin-left: auto;
+  }
+
+  &[data-off="true"] b {
+    color: var(--secondary);
+  }
+
+  &[data-held="true"] {
+    box-shadow: var(--floating);
+  }
+}
+
+.grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 42px;
+
+  & > span {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    & b {
+      font-weight: 500;
+    }
+
+    & b,
+    & small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & small {
+      font-size: 12px;
+      color: var(--secondary);
+    }
+  }
+}
+
+.adding {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 0 6px 42px;
+
+  & > :first-child {
+    flex: 1;
+  }
+}
+
+.fixed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 8px;
+  padding: 0 0 6px 42px;
+
+  & > div {
+    flex: 1 1 150px;
+  }
+
+  & > small {
+    flex: 1 0 100%;
+    font-size: 12px;
+    color: var(--warning);
+  }
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+
+  & b {
+    font-weight: 500;
+  }
+
+  & span {
+    color: var(--secondary);
+  }
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

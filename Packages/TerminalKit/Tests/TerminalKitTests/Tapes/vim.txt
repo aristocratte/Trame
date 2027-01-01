@@ -1,0 +1,30 @@
+206 0206  The quick brown fox jumps over the lazy dog, then says: "line 206 of a long file".
+207 0207  The quick brown fox jumps over the lazy dog, then says: "line 207 of a long file".
+208 0208  The quick brown fox jumps over the lazy dog, then says: "line 208 of a long file".
+209 0209  The quick brown fox jumps over the lazy dog, then says: "line 209 of a long file".
+210 0210  The quick brown fox jumps over the lazy dog, then says: "line 210 of a long file".
+211 0211  The quick brown fox jumps over the lazy dog, then says: "line 211 of a long file".
+212 0212  The quick brown fox jumps over the lazy dog, then says: "line 212 of a long file".
+213 0213  The quick brown fox jumps over the lazy dog, then says: "line 213 of a long file".
+214 0214  The quick brown fox jumps over the lazy dog, then says: "line 214 of a long file".
+215 0215  The quick brown fox jumps over the lazy dog, then says: "line 215 of a long file".
+216 0216  The quick brown fox jumps over the lazy dog, then says: "line 216 of a long file".
+217 0217  The quick brown fox jumps over the lazy dog, then says: "line 217 of a long file".
+218 0218  The quick brown fox jumps over the lazy dog, then says: "line 218 of a long file".
+219 0219  The quick brown fox jumps over the lazy dog, then says: "line 219 of a long file".
+long.txt                                                                          206,1          53%
+  1 # voila
+  2 #!/usr/bin/env python3
+  3 """A file with colours."""
+  4 import os
+  5
+  6 class Machine(object):
+  7     def __init__(self, name, cores=2):
+  8 hello world from vim
+  9 hello world from vim
+ 10         self.name = name   # its name
+ 11         self.cores = cores
+ 12
+ 13     def start(self):
+code.py [+]                                                                       1,1            Top
+-- INSERT --                                                                             ^[

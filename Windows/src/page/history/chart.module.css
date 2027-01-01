@@ -1,0 +1,171 @@
+.chart {
+  flex: 1;
+  display: grid;
+  grid-template: auto 1fr 22px / auto 1fr;
+  column-gap: 14px;
+  min-height: 250px;
+  margin-top: -8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.late {
+  opacity: 0.4;
+  /* Longer than an answer usually takes: only a slow one shows. */
+  transition: opacity var(--state) 0.3s;
+}
+
+.legend {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 28px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: opacity var(--hover);
+
+  & > div {
+    display: flex;
+    gap: 14px;
+  }
+
+  & span {
+    color: var(--secondary);
+  }
+
+  & b {
+    margin-left: 5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+}
+
+/* What is pointed at takes its place. */
+.chart:has(.plot:hover) .legend {
+  opacity: 0;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 2.5px;
+    background: var(--color);
+  }
+
+  .legend & {
+    color: var(--ink);
+  }
+}
+
+.scale {
+  position: relative;
+  font-size: 11px;
+  color: var(--secondary);
+
+  & span {
+    position: absolute;
+    left: 0;
+    translate: 0 -50%;
+    white-space: nowrap;
+  }
+
+  /* All as wide as the widest, so that the lines start at the same place. */
+  & i {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    font-style: normal;
+    white-space: nowrap;
+  }
+}
+
+.plot {
+  position: relative;
+  min-width: 0;
+
+  /* The first and the last measure are on the very edge. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px -16px -28px;
+  }
+
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  & hr {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    border: 0;
+    background: var(--control);
+  }
+}
+
+.hours {
+  grid-column: 2;
+  position: relative;
+  font-size: 11px;
+  color: var(--secondary);
+
+  & span {
+    position: absolute;
+    top: 9px;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+}
+
+.cursor {
+  position: absolute;
+  top: -10px;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+}
+
+.dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 2px solid var(--block);
+  border-radius: 50%;
+  background: var(--color);
+}
+
+.readout {
+  position: absolute;
+  top: -34px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--secondary);
+  background: var(--control-hover);
+
+  & b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  & > span {
+    display: inline-flex;
+    gap: 6px;
+  }
+}

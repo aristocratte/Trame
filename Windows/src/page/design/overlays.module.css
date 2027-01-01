@@ -1,0 +1,245 @@
+.popover {
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 6px 0;
+  border: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--block);
+  box-shadow: var(--floating);
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  opacity: 0;
+  translate: 0 -4px;
+  transition: opacity var(--hover), translate var(--hover), display var(--hover) allow-discrete, overlay var(--hover) allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+    translate: 0 0;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+.fromLeft {
+  right: auto;
+  left: anchor(left);
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: max-content;
+  max-width: 340px;
+  padding: 18px;
+
+  & h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  & p {
+    margin-top: -8px;
+    color: var(--secondary);
+  }
+
+  & footer {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.menu {
+  min-width: 190px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+
+  & > div + div {
+    margin-top: 5px;
+    padding-top: 5px;
+    box-shadow: inset 0 1px 0 var(--control);
+  }
+
+  & button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    height: 30px;
+    padding: 0 12px 0 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+
+    & svg {
+      flex: none;
+      color: var(--secondary);
+    }
+
+    & kbd {
+      margin-left: auto;
+      padding-left: 22px;
+      font: inherit;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      outline: none;
+      background: var(--control);
+    }
+
+    &:disabled {
+      color: var(--muted);
+    }
+  }
+}
+
+.danger {
+  color: var(--danger);
+
+  & svg {
+    color: inherit !important;
+  }
+}
+
+.sheet {
+  width: var(--width);
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 64px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--block);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.42);
+  overflow: hidden;
+  opacity: 0;
+  scale: 0.985;
+  transition: opacity var(--hover), scale var(--state), display var(--hover) allow-discrete, overlay var(--hover) allow-discrete;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.38);
+    opacity: 0;
+    transition: opacity var(--hover), display var(--hover) allow-discrete, overlay var(--hover) allow-discrete;
+  }
+
+  &[open] {
+    opacity: 1;
+    scale: 1;
+
+    &::backdrop {
+      opacity: 1;
+    }
+
+    @starting-style {
+      opacity: 0;
+      scale: 0.985;
+
+      &::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+
+  & > form {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+
+    & > header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px 14px;
+
+      & h2 {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 16px;
+        font-weight: 600;
+      }
+    }
+
+    & > div {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 4px 20px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--track) transparent;
+    }
+
+    & > footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 20px;
+
+      & > :first-child {
+        margin-right: auto;
+      }
+    }
+  }
+
+  /* Something in it cannot be sent. */
+  &:has([aria-invalid="true"]) .confirm {
+    color: var(--muted);
+    background: var(--control);
+    pointer-events: none;
+  }
+}
+
+.floating {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  z-index: 2;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 48px);
+  padding: 9px 9px 9px 16px;
+  border-radius: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--block);
+  box-shadow: var(--floating);
+  transition: opacity var(--state), translate var(--layout);
+
+  @starting-style {
+    opacity: 0;
+    translate: -50% 16px;
+  }
+
+  & > p {
+    max-width: 420px;
+    white-space: normal;
+    font-weight: 400;
+    color: var(--danger);
+    user-select: text;
+  }
+
+  & > i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  & > span:last-of-type {
+    margin-right: 22px;
+  }
+}

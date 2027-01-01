@@ -1,0 +1,105 @@
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2") format("woff2");
+}
+
+/* The same as `Theme.swift`. Depth comes from the steps between surfaces, never from lines or shadows. */
+:root {
+  color-scheme: light dark;
+
+  --window: light-dark(#e9e9ec, #0a0a0b);
+  --row: light-dark(#ffffff, #2b2b2e);
+  --row-hover: light-dark(#f2f2f4, #19191b);
+  --page: light-dark(#f6f6f7, #131314);
+  --well: light-dark(#ebebee, #19191b);
+  --block: light-dark(#ffffff, #202023);
+  --control: light-dark(#efeff1, #2b2b2e);
+  --control-hover: light-dark(#e4e4e8, #37373b);
+  --thumb: light-dark(#ffffff, #434348);
+  --track: light-dark(#dcdce1, #3a3a3f);
+
+  --ink: light-dark(#1a1a1c, #f2f2f3);
+  --secondary: light-dark(#5c5d63, #a3a3a9);
+  /* Never for something that has to be read. */
+  --muted: light-dark(#85868c, #77777e);
+
+  /* Proxmox's orange: what is chosen, switched on, or the one thing to press. */
+  --accent: light-dark(#d9500f, #f2682a);
+  --accent-hover: light-dark(#c2470d, #ff7c40);
+  --on-accent: light-dark(#ffffff, #1d0a02);
+
+  /* Only what floats above a page casts one. */
+  --floating: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08)), 0 12px 32px rgb(0 0 0 / 0.28);
+
+  --good: light-dark(#15803d, #46b97c);
+  --warning: light-dark(#915f0c, #e5b344);
+  --danger: light-dark(#c2362b, #ee6a5f);
+
+  /* The colour a measure keeps wherever it is shown. */
+  --processor: var(--accent);
+  --memory: light-dark(#2f6beb, #4c8dff);
+  --network: light-dark(#0f8a76, #1faf94);
+  --network-back: light-dark(#7ccdbf, #8adccb);
+  --disk: light-dark(#c23a7e, #dd5a9b);
+  --disk-back: light-dark(#e9a3c5, #f3b3d1);
+
+  --hover: 0.14s cubic-bezier(0.25, 0.8, 0.25, 1);
+  --state: 0.24s cubic-bezier(0.25, 0.8, 0.25, 1);
+  --layout: 0.34s cubic-bezier(0.25, 0.8, 0.25, 1);
+
+  font-family: "Inter", "Segoe UI Variable Text", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--window);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  cursor: default;
+  user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: light-dark(#f4cbb7, #875e4c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hover: 0s;
+    --state: 0s;
+    --layout: 0s;
+  }
+}

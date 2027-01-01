@@ -1,0 +1,8 @@
+.strokes {
+  display: block;
+  width: 100%;
+  /* Read by what draws the strokes: a canvas cannot make out a variable that depends on the theme. */
+  color: var(--color, var(--accent));
+  caret-color: var(--track);
+  outline-color: var(--accent);
+}

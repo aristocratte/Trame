@@ -1,0 +1,508 @@
+.switch {
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 21px;
+  border-radius: 11px;
+  background: var(--track);
+  transition: background-color var(--state);
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 2.5px;
+    left: 2.5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate var(--state);
+  }
+
+  &[aria-checked="true"] {
+    background: var(--accent);
+
+    &::after {
+      translate: 15px 0;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--control);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: background-color var(--hover), box-shadow var(--hover);
+
+  &:hover,
+  &:focus-within {
+    background: var(--control-hover);
+  }
+
+  &:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  &:has([aria-invalid="true"]) {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+
+  & input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    caret-color: var(--accent);
+    user-select: text;
+    cursor: text;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::placeholder {
+      color: var(--secondary);
+    }
+  }
+
+  & > span {
+    color: var(--secondary);
+  }
+
+  &:has(input:disabled) {
+    opacity: 0.6;
+  }
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+
+  & input {
+    text-align: right;
+  }
+}
+
+.paragraph {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  line-height: 1.45;
+  color: var(--ink);
+  caret-color: var(--accent);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  resize: none;
+  field-sizing: content;
+  max-height: 320px;
+  user-select: text;
+  transition: background-color var(--hover), box-shadow var(--hover);
+
+  &:hover,
+  &:focus {
+    background: var(--control-hover);
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+
+  &::placeholder {
+    color: var(--secondary);
+  }
+}
+
+.code {
+  font-family: "Cascadia Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.picker {
+  appearance: base-select;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--control);
+  transition: background-color var(--hover);
+
+  &:hover,
+  &:open {
+    background: var(--control-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+
+  &::picker-icon {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 12px;
+    margin-left: auto;
+    background: var(--secondary);
+    mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 12" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 4 4 1.2 6.8 4M1.2 8 4 10.8 6.8 8"/></svg>');
+  }
+
+  & selectedcontent {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &::picker(select) {
+    appearance: base-select;
+    margin: 4px 0;
+    padding: 5px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--ink);
+    background: var(--block);
+    box-shadow: var(--floating);
+  }
+
+  & option {
+    min-height: 28px;
+    padding: 0 10px 0 6px;
+    border-radius: 7px;
+    font-weight: 400;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: var(--control);
+    }
+
+    &::checkmark {
+      content: "";
+      width: 12px;
+      height: 12px;
+      margin-right: 2px;
+      background: var(--accent);
+      mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4 4.8 9.2 10 3.2"/></svg>') center / 10px no-repeat;
+    }
+
+    &:not(:checked)::checkmark {
+      visibility: hidden;
+    }
+  }
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    font-weight: 500;
+    color: var(--secondary);
+    background: var(--control);
+    transition: background-color var(--state), color var(--state);
+
+    & svg {
+      color: var(--muted);
+    }
+
+    &[aria-checked="true"] {
+      color: var(--ink);
+      background: var(--control-hover);
+
+      & svg {
+        color: var(--accent);
+      }
+    }
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--narrowest, 136px), 1fr));
+  gap: 10px;
+}
+
+.card {
+  --touch: var(--muted);
+  position: relative;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--control);
+  transition: background-color var(--hover);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--accent);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--state);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--control-hover);
+  }
+
+  /* What the pictures point at. */
+  &[aria-checked="true"] {
+    --touch: var(--accent);
+  }
+
+  &[aria-checked="true"]::after {
+    opacity: 1;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+
+  & > div {
+    display: grid;
+    place-items: center;
+    height: 84px;
+    border-radius: 10px;
+    background: var(--page);
+    color: var(--secondary);
+    overflow: hidden;
+  }
+
+  & > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 9px;
+
+    & > svg {
+      flex: none;
+      margin-left: auto;
+      padding: 2px;
+      border-radius: 50%;
+      color: var(--on-accent);
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity var(--state);
+    }
+  }
+
+  &[aria-checked="true"] > span > svg {
+    opacity: 1;
+  }
+}
+
+.named {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+
+  & b,
+  & small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  & b {
+    font-weight: 500;
+  }
+
+  & small {
+    font-size: 12px;
+    color: var(--secondary);
+    padding-bottom: 7px;
+  }
+
+  &:has(small) b {
+    padding-top: 5px;
+  }
+}
+
+.steps {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--control);
+
+  & button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 26px;
+    border-radius: 6px;
+
+    &:hover:not(:disabled) {
+      background: var(--thumb);
+    }
+
+    &:disabled {
+      color: var(--muted);
+    }
+  }
+}
+
+.iconButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--secondary);
+  transition: background-color var(--hover), color var(--hover);
+
+  &:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--control-hover);
+  }
+
+  &:disabled {
+    color: var(--muted);
+  }
+}
+
+.filled {
+  background: var(--control);
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+
+  & > :last-child:not(b) {
+    margin-left: auto;
+  }
+
+  & > b {
+    font-weight: 500;
+  }
+}
+
+.titled {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+
+  & > label,
+  & > h3 {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--secondary);
+  }
+}
+
+.pair {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+
+.fold {
+  display: flex;
+  flex-direction: column;
+
+  & > button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    max-width: 100%;
+    height: 30px;
+    font-weight: 500;
+    color: var(--secondary);
+    white-space: nowrap;
+
+    & svg {
+      flex: none;
+      transition: rotate var(--layout);
+    }
+
+    & span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 400;
+    }
+
+    &:hover,
+    &[aria-expanded="true"] {
+      color: var(--ink);
+    }
+
+    &[aria-expanded="true"] svg {
+      rotate: 90deg;
+    }
+  }
+
+  & > div {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 12px;
+  }
+}
+
+.checked {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  & small {
+    font-size: 12px;
+    color: var(--danger);
+    animation: said 0s 0.7s both;
+  }
+
+  /* Nobody likes to be told off in the middle of a word. */
+  & > div:has([aria-invalid="true"]):focus-within {
+    transition: box-shadow var(--hover) 0.7s;
+  }
+}
+
+@keyframes said {
+  from {
+    visibility: hidden;
+  }
+}
