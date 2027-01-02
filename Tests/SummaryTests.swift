@@ -160,7 +160,10 @@ struct NoteTests {
     }
 
     @Test func `an address is a link even without its scheme`() {
-        #expect(links("Voir accueil.example.org, https://a.fr/b et [ici](https://c.fr).") == ["http://accueil.example.org", "https://a.fr/b", "https://c.fr"])
+        let found = links("Voir accueil.example.org, https://a.fr/b et [ici](https://c.fr).")
+        // macOS chooses the scheme that is missing: `http` up to version 27.0, `https` since.
+        #expect(["http://accueil.example.org", "https://accueil.example.org"].contains(found.first))
+        #expect(found.dropFirst() == ["https://a.fr/b", "https://c.fr"])
         #expect(links("docker-compose.yml et 192.168.1.4").isEmpty)
     }
 
